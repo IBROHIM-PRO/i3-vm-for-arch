@@ -1,0 +1,241 @@
+# ╔══════════════════════════════════════════════════════════╗
+# ║              i3 Config - Ibrohim's Setup                 ║
+# ╚══════════════════════════════════════════════════════════╝
+
+# i3 config file (v4)
+set $mod Mod4
+
+# ── Fonts ────────────────────────────────────────────────────
+font pango:Liberation Mono 10
+
+# ── Colors (Gruvbox Dark) ────────────────────────────────────
+set $bg        #282828
+set $bg2       #3c3836
+set $fg        #ebdbb2
+set $yellow    #d79921
+set $orange    #fe8019
+set $red       #cc241d
+set $green     #98971a
+set $blue      #458588
+set $gray      #928374
+set $darkgray  #1d2021
+set $urgent    #cc241d
+
+# class                  border   backgr.  text    indicator  child_border
+client.focused           $blue    $blue    $fg     $orange    $blue
+client.focused_inactive  $bg2     $bg2     $gray   $bg2       $bg2
+client.unfocused         $bg      $bg      $gray   $bg        $bg
+client.urgent            $urgent  $urgent  $fg     $urgent    $urgent
+client.background        $darkgray
+
+# ── Borders & Gaps ───────────────────────────────────────────
+for_window [class=".*"] border pixel 2
+gaps inner 8
+gaps outer 4
+smart_gaps on
+smart_borders on
+
+# ── Startup ──────────────────────────────────────────────────
+exec --no-startup-id dex --autostart --environment i3
+exec --no-startup-id xss-lock --transfer-sleep-lock -- bash -c 'setxkbmap -layout us,ru,tj -option grp:alt_shift_toggle; i3lock --color 1d2021 --nofork'
+exec --no-startup-id nm-applet
+exec --no-startup-id pasystray
+exec --no-startup-id blueman-applet
+exec --no-startup-id dunst
+exec --no-startup-id picom --config ~/.config/picom/picom.conf -b
+
+exec_always --no-startup-id ~/.config/i3/display_setup.sh
+exec_always --no-startup-id setxkbmap -layout us,ru,tj -option 'grp:alt_shift_toggle'
+exec_always --no-startup-id pkill gxkb; sleep 0.5 && gxkb
+exec_always --no-startup-id ~/.config/i3/set_wallpaper.sh
+
+# Auto-restore wallpaper using .fehbg file if it exists
+exec --no-startup-id [ -f ~/.fehbg ] && sh ~/.fehbg &
+
+# ── Lid close handler (exec = only on login, not on reload) ──
+exec --no-startup-id ~/.config/i3/lid_handler.sh
+
+# ── Drag floating windows ────────────────────────────────────
+floating_modifier $mod
+tiling_drag modifier titlebar
+
+# ── Volume keys ──────────────────────────────────────────────
+set $refresh_bar killall -SIGUSR1 i3blocks
+bindsym XF86AudioRaiseVolume exec --no-startup-id wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ && $refresh_bar
+bindsym XF86AudioLowerVolume exec --no-startup-id wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && $refresh_bar
+bindsym XF86AudioMute        exec --no-startup-id wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && $refresh_bar
+bindsym XF86AudioMicMute     exec --no-startup-id wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && $refresh_bar
+
+# ── Brightness keys ──────────────────────────────────────────
+bindsym XF86MonBrightnessUp   exec --no-startup-id brightnessctl s +10%
+bindsym XF86MonBrightnessDown exec --no-startup-id brightnessctl s 10%-
+
+# ── Screenshots ──────────────────────────────────────────────
+bindsym Print       exec --no-startup-id flameshot full -c
+bindsym $mod+Print  exec --no-startup-id flameshot gui
+
+# ══════════════════════════════════════════════════════════════
+# APP KEYBINDINGS
+# Super+Enter      → Terminal (kitty)
+# Super+b          → Google Chrome
+# Super+Shift+b    → Chromium
+# Super+t          → Telegram
+# Super+e          → Thunar (file manager)
+# Super+p          → Postman
+# Super+Shift+p    → Pavucontrol (audio)
+# Super+d          → Rofi launcher
+# Super+l          → Lock screen
+# Super+Shift+s    → Flameshot GUI
+# ══════════════════════════════════════════════════════════════
+bindsym $mod+Return      exec kitty
+bindsym $mod+b           exec google-chrome-stable
+#bindsym $mod+Shift+b     exec chromium
+bindsym $mod+t           exec Telegram
+bindsym $mod+e           exec thunar
+bindsym $mod+p           exec /usr/bin/postman
+bindsym $mod+Shift+p     exec pavucontrol
+bindsym $mod+d           exec --no-startup-id rofi -show drun -show-icons
+bindsym $mod+Shift+d     exec --no-startup-id dmenu_run
+bindsym $mod+l           exec --no-startup-id i3lock --color 1d2021
+bindsym $mod+Shift+s     exec --no-startup-id flameshot gui
+
+# ── Wallpaper controls ────────────────────────────────────────
+bindsym $mod+Shift+w     exec --no-startup-id python3 ~/.config/i3/wallpaper-gui.py
+bindsym $mod+ctrl+Right  exec --no-startup-id ~/.config/i3/wallpaper-next.sh
+bindsym $mod+ctrl+Left   exec --no-startup-id ~/.config/i3/wallpaper-prev.sh
+
+# ── Help overlay ───────────────────────────────────────────────
+bindsym $mod+Shift+h          exec --no-startup-id python3 ~/.config/i3/help_overlay.py
+
+# ── Window management ────────────────────────────────────────
+bindsym $mod+Shift+q     kill
+bindsym $mod+f           fullscreen toggle
+bindsym $mod+h           split h
+bindsym $mod+v           split v
+bindsym $mod+s           layout stacking
+bindsym $mod+w           layout tabbed
+bindsym $mod+c           layout toggle split
+bindsym $mod+Shift+space floating toggle
+bindsym $mod+space       focus mode_toggle
+bindsym $mod+a           focus parent
+
+# ── Focus ────────────────────────────────────────────────────
+bindsym $mod+Left        focus left
+bindsym $mod+Down        focus down
+bindsym $mod+Up          focus up
+bindsym $mod+Right       focus right
+bindsym $mod+j           focus left
+bindsym $mod+k           focus down
+
+# ── Гузариш байни дисплейҳо бо Alt+Tab (Cycle mode) ──────────
+#bindsym Mod1+Tab       focus output next
+#bindsym Mod1+Shift+Tab focus output prev
+
+bindsym Escape kill
+
+bindsym Mod1+Tab       workspace next_on_output
+bindsym Mod1+Shift+Tab workspace prev_on_output
+
+# ── Move ─────────────────────────────────────────────────────
+bindsym $mod+Shift+Left  move left
+bindsym $mod+Shift+Down  move down
+bindsym $mod+Shift+Up    move up
+bindsym $mod+Shift+Right move right
+
+# ── Workspaces ───────────────────────────────────────────────
+set $ws1  "Web"
+set $ws2  "Code"
+set $ws3  "Term"
+set $ws4  "Chat"
+set $ws5  "Files"
+set $ws6  "6"
+set $ws7  "7"
+set $ws8  "8"
+set $ws9  "9"
+set $ws10 "10"
+
+bindsym $mod+1 workspace $ws1
+bindsym $mod+2 workspace $ws2
+bindsym $mod+3 workspace $ws3
+bindsym $mod+4 workspace $ws4
+bindsym $mod+5 workspace $ws5
+bindsym $mod+6 workspace $ws6
+bindsym $mod+7 workspace $ws7
+bindsym $mod+8 workspace $ws8
+bindsym $mod+9 workspace $ws9
+bindsym $mod+0 workspace $ws10
+
+bindsym $mod+Shift+1 move container to workspace $ws1
+bindsym $mod+Shift+2 move container to workspace $ws2
+bindsym $mod+Shift+3 move container to workspace $ws3
+bindsym $mod+Shift+4 move container to workspace $ws4
+bindsym $mod+Shift+5 move container to workspace $ws5
+bindsym $mod+Shift+6 move container to workspace $ws6
+bindsym $mod+Shift+7 move container to workspace $ws7
+bindsym $mod+Shift+8 move container to workspace $ws8
+bindsym $mod+Shift+9 move container to workspace $ws9
+bindsym $mod+Shift+0 move container to workspace $ws10
+
+# ── Assign apps to workspaces ────────────────────────────────
+assign [class="kitty"]               $ws3
+assign [class="Google-chrome"]       $ws1
+assign [class="Telegram"]            $ws4
+assign [class="Postman"]             $ws2
+assign [class="jetbrains-rider"]     $ws2
+assign [class="jetbrains-idea"]      $ws2
+assign [class="jetbrains-clion"]     $ws2
+assign [class="jetbrains-goland"]    $ws2
+assign [class="Thunar"]              $ws2
+
+# ── Floating windows ─────────────────────────────────────────
+for_window [class="Pavucontrol"]              floating enable, resize set 700 450
+for_window [class="Blueman-manager"]          floating enable, resize set 700 500
+for_window [class="nm-connection-editor"]     floating enable
+for_window [class="Arandr"]                   floating enable
+for_window [class="Lxappearance"]             floating enable
+for_window [title="i3 Keybindings Help"]     floating enable, resize set 1200 800, move position center
+
+# ── i3 control ───────────────────────────────────────────────
+bindsym $mod+Shift+c reload
+bindsym $mod+Shift+r restart
+bindsym $mod+Shift+e exec "i3-nagbar -t warning -m 'Аз i3 хориҷ шавед?' -B 'Бале, хориҷ' 'i3-msg exit'"
+
+# ── Resize mode ──────────────────────────────────────────────
+mode "resize" {
+    bindsym Left      resize shrink width  10 px or 10 ppt
+    bindsym Down      resize grow   height 10 px or 10 ppt
+    bindsym Up        resize shrink height 10 px or 10 ppt
+    bindsym Right     resize grow   width  10 px or 10 ppt
+    bindsym j         resize shrink width  10 px or 10 ppt
+    bindsym k         resize grow   height 10 px or 10 ppt
+    bindsym l         resize shrink height 10 px or 10 ppt
+    bindsym semicolon resize grow   width  10 px or 10 ppt
+    bindsym Return    mode "default"
+    bindsym Escape    mode "default"
+    bindsym $mod+r    mode "default"
+}
+bindsym $mod+r mode "resize"
+
+# ── Status bar ───────────────────────────────────────────────
+bar {
+    i3bar_command i3bar
+    status_command i3blocks -c ~/.config/i3blocks/config
+    position top
+    #tray_output HDMI-1
+    #tray_output eDP-1
+
+    tray_output primary
+    
+    font pango:Noto Sans Regular, Symbols Nerd Font 10
+
+    colors {
+        background         #1d2021
+        statusline         #d3869b
+        separator          #d3869b
+        focused_workspace  #b16286 #b16286 #ffffff
+        active_workspace   #3c3836 #3c3836 #d3869b
+        inactive_workspace #282828 #282828 #d3869b
+        urgent_workspace   #cc241d #cc241d #ffffff
+        binding_mode       #fe8019 #fe8019 #ffffff
+    }
+}

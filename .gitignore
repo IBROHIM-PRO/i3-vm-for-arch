@@ -1,0 +1,21 @@
+# Generated/Cache files
+current-wallpaper
+wallpaper-state
+
+# Personal sensitive data
+config.bak
+
+# Temporary files
+*.tmp
+*.log
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
