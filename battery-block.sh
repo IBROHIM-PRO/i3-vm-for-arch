@@ -7,7 +7,7 @@ if [ "${BLOCK_BUTTON:-}" = "1" ]; then
     fi
 fi
 
-BAT=$(find /sys/class/power_supply -maxdepth 1 -type d -name 'BAT*' -printf '%f\n' | head -n 1)
+BAT=$(ls /sys/class/power_supply 2>/dev/null | grep -m1 '^BAT')
 [ -z "$BAT" ] && exit 0
 
 CAP=$(cat "/sys/class/power_supply/$BAT/capacity" 2>/dev/null || echo 0)
