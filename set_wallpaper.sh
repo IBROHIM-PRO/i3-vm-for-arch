@@ -16,7 +16,7 @@ if [ -f "$CURRENT_FILE" ]; then
     WP=$(cat "$CURRENT_FILE")
     if [ -f "$WP" ]; then
         # Set wallpaper and create .fehbg file
-        feh --bg-fill "$WP"
+        feh --bg-scale "$WP"
         exit 0
     fi
 fi
@@ -31,7 +31,7 @@ WP=$(find "$WALLPAPER_DIR" -type f \( \
 # 4. Танзими обои ёфтшуда
 if [ -n "$WP" ]; then
     # Set wallpaper and create .fehbg file
-    feh --bg-fill "$WP"
+    feh --bg-scale "$WP"
     echo "$WP" > "$CURRENT_FILE"
 else
     echo "Дар папка ягон файл ёфт нашуд."

@@ -22,6 +22,8 @@ while true; do
         if [ "$LID_STATE" = "closed" ] && [ -n "$HDMI_CONNECTED" ]; then
             xrandr --output "$HDMI" --mode 2560x1440 --rate 120.00 --primary --pos 0x0 \
                    --output "$LAPTOP" --off
+            sleep 1
+            ~/.config/i3/set_wallpaper.sh
         elif [ "$LID_STATE" = "open" ]; then
             ~/.config/i3/display_setup.sh
         fi

@@ -1,158 +1,92 @@
-#!/bin/bash
-# Скрипти насб кардани конфигурацияи i3
-# Installation script for i3 configuration
+#!/usr/bin/env bash
+# Install Ibrohim's i3 setup without overwriting unrelated user configuration.
+set -euo pipefail
 
-echo "️ Насб кардани конфигурацияи i3..."
-echo "🚀 Installing i3 configuration..."
+REPO_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+CONFIG_DIR=${XDG_CONFIG_HOME:-"$HOME/.config"}
+INSTALL_DEPS=false
+INSTALL_WALLPAPERS=false
 
-# Тафтиши мавҷуд будани феҳрист
-if [ ! -d "$HOME/.config/i3" ]; then
-    echo "📁 Эҷоди феҳристи ~/.config/i3..."
-    mkdir -p "$HOME/.config/i3"
-fi
+usage() {
+    cat <<'EOF'
+Usage: ./install.sh [--deps] [--wallpapers]
 
-# Насб кардани барномаҳои лозимӣ (Arch Linux)
-install_packages() {
-    echo "📦 Насб кардани барномаҳои лозимӣ..."
-    
-    if command -v pacman &> /dev/null; then
-        echo "🔧 Arch Linux/Manjaro detected..."
-        sudo pacman -S --needed i3-wm i3lock i3status i3blocks dmenu rxvt-unicode \
-            xorg-xrandr xorg-setxkbmap xss-lock picom dunst nm-applet pasystray \
-            blueman-applet python python-pyqt5 python-pillow gxkb
-    elif command -v apt &> /dev/null; then
-        echo "🔧 Ubuntu/Debian detected..."
-        sudo apt update
-        sudo apt install -y i3 i3lock i3status i3blocks dmenu rxvt-unicode \
-            x11-xserver-utils xss-lock picom dunst network-manager-gnome pasystray \
-            blueman python3 python3-pyqt5 python3-pil gxkb
-    else
-        echo "⚠️  Системаи шумо дастгирӣ намешавад. Барномаҳоро дастӣ насб кунед."
-        echo "⚠️  Your system is not supported. Please install packages manually."
-    fi
+  --deps        Install required packages (Arch Linux only).
+  --wallpapers  Clone the optional Wallpaper-Bank into ~/Wallpaper-Bank.
+
+The default installation copies the i3 configuration and helper scripts only.
+EOF
 }
 
-# Нусхабардории файлҳо
-copy_files() {
-    echo "📋 Нусхабардории файлҳои конфигурация..."
-    
-    # Феҳристи ҷорӣ
-    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    
-    # Нусхабардории конфигурация
-    if [ -f "$SCRIPT_DIR/config" ]; then
-        cp "$SCRIPT_DIR/config" "$HOME/.config/i3/config"
-        echo "✅ config нусхабардор шуд"
+for arg in "$@"; do
+    case "$arg" in
+        --deps) INSTALL_DEPS=true ;;
+        --wallpapers) INSTALL_WALLPAPERS=true ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Unknown option: $arg" >&2; usage >&2; exit 2 ;;
+    esac
+done
+
+install_dependencies() {
+    if ! command -v pacman >/dev/null; then
+        echo "--deps is currently supported for Arch-based distributions only." >&2
+        exit 1
     fi
-    
-    # Нусхабардории скриптҳо
-    for script in *.sh; do
-        if [ -f "$SCRIPT_DIR/$script" ]; then
-            cp "$SCRIPT_DIR/$script" "$HOME/.config/i3/$script"
-            chmod +x "$HOME/.config/i3/$script"
-            echo "✅ $script нусхабардор шуд"
-        fi
+    sudo pacman -S --needed \
+        i3-wm i3lock i3blocks rofi dmenu alacritty feh flameshot \
+        xorg-xrandr xorg-xdpyinfo xorg-xsetroot xss-lock picom dunst \
+        network-manager-applet pasystray blueman brightnessctl \
+        pipewire wireplumber python python-pillow python-pyqt5 \
+        xdotool ffmpeg gxkb dex polkit-gnome
+}
+
+copy_file() {
+    local source=$1 target=$2
+    install -Dm755 "$source" "$target"
+}
+
+copy_data_file() {
+    local source=$1 target=$2
+    install -Dm644 "$source" "$target"
+}
+
+install_i3() {
+    mkdir -p "$CONFIG_DIR/i3"
+    copy_data_file "$REPO_DIR/config" "$CONFIG_DIR/i3/config"
+
+    local file
+    for file in \
+        battery-block.sh bluetooth-block.sh display_setup.sh fix_wallpaper.sh \
+        flameshot-wrapper.sh keyboard-layout-block.py lid_handler.sh \
+        lock_with_layout.sh notif-hook.sh set_wallpaper.sh start-battery-tracker.sh \
+        wallpaper-daemon.sh wallpaper-next.sh wallpaper-picker.sh wallpaper-prev.sh \
+        wallpaper-gui.py help_rofi.py help_overlay.py battery-rofi.py \
+        battery-tracker.py notif-center.py notif-panel.py; do
+        [ -f "$REPO_DIR/$file" ] && copy_file "$REPO_DIR/$file" "$CONFIG_DIR/i3/$file"
     done
-    
-    # Нусхабардории скриптҳои Python
-    for script in *.py; do
-        if [ -f "$SCRIPT_DIR/$script" ]; then
-            cp "$SCRIPT_DIR/$script" "$HOME/.config/i3/$script"
-            chmod +x "$HOME/.config/i3/$script"
-            echo "✅ $script нусхабардор шуд"
-        fi
-    done
 }
 
-# Танзимоти клавиатура
-setup_keyboard() {
-    echo "⌨️  Танзимати клавиатура..."
-    setxkbmap -layout us,ru,tj -option 'grp:alt_shift_toggle'
-    echo "✅ Забонҳо насб шуданд: English, Russian, Tajik"
+install_optional_configs() {
+    [ -f "$REPO_DIR/i3blocks/config" ] && copy_data_file "$REPO_DIR/i3blocks/config" "$CONFIG_DIR/i3blocks/config"
+    [ -f "$REPO_DIR/picom/picom.conf" ] && copy_data_file "$REPO_DIR/picom/picom.conf" "$CONFIG_DIR/picom/picom.conf"
+    [ -f "$REPO_DIR/rofi/config.rasi" ] && copy_data_file "$REPO_DIR/rofi/config.rasi" "$CONFIG_DIR/rofi/config.rasi"
+    [ -f "$REPO_DIR/dunst/dunstrc" ] && copy_data_file "$REPO_DIR/dunst/dunstrc" "$CONFIG_DIR/dunst/dunstrc"
+    [ -f "$REPO_DIR/alacritty/alacritty.toml" ] && copy_data_file "$REPO_DIR/alacritty/alacritty.toml" "$CONFIG_DIR/alacritty/alacritty.toml"
 }
 
-# Эҷоди феҳристҳои лозимӣ
-create_directories() {
-    echo "📁 Эҷоди феҳристҳои лозимӣ..."
-    
-    # Феҳрист барои тасвирҳо
-    if [ ! -d "$HOME/Pictures/Wallpapers" ]; then
-        mkdir -p "$HOME/Pictures/Wallpapers"
-        echo "📁 Феҳристи тасвирҳо эҷод шуд: ~/Pictures/Wallpapers"
-    fi
-}
-
-# Бозоғозии i3
-restart_i3() {
-    echo "🔄 Бозоғозии i3..."
-    if pgrep -x "i3" > /dev/null; then
-        i3-msg reload
-        echo "✅ i3 бозсозӣ шуд"
-        echo "🔄 Барои таъсири пурра, i3-ро бозоғоз кунед: Mod+Shift+r"
+install_wallpapers() {
+    local destination="$HOME/Wallpaper-Bank"
+    if [ -d "$destination/.git" ]; then
+        echo "Wallpaper-Bank already exists: $destination"
     else
-        echo "ℹ️  i3 кор намекунад. Баъд аз ворид шудан иҷро кунед: i3-msg reload"
+        git clone --depth 1 https://github.com/JaKooLit/Wallpaper-Bank.git "$destination"
     fi
 }
 
-# Тафтиши мавҷудияти барномаҳо
-check_dependencies() {
-    echo "🔍 Тафтиши барномаҳои лозимӣ..."
-    
-    local missing=()
-    
-    for cmd in i3 i3lock i3status dmenu xrandr setxkbmap; do
-        if ! command -v $cmd &> /dev/null; then
-            missing+=($cmd)
-        fi
-    done
-    
-    if [ ${#missing[@]} -eq 0 ]; then
-        echo "✅ Ҳамаи барномаҳои лозимӣ мавҷуданд"
-    else
-        echo "⚠️  Барномаҳои мавҷуднадошта: ${missing[*]}"
-        echo "📦 Насб кардани барномаҳоро тавсия мешавад..."
-        return 1
-    fi
-}
+$INSTALL_DEPS && install_dependencies
+install_i3
+install_optional_configs
+$INSTALL_WALLPAPERS && install_wallpapers
 
-# Функсияи асосӣ
-main() {
-    echo "🎯 Шурӯъи насбкунӣ..."
-    
-    # Тафтиш вобастаҳо
-    if ! check_dependencies; then
-        read -p "📦 Барномаҳои мавҷуднадошда насб карда шаванд? (y/N): " -n 1 -r
-        echo
-        if [[ $REPLY =~ ^[Yy]$ ]]; then
-            install_packages
-        fi
-    fi
-    
-    # Эҷоди феҳристҳо
-    create_directories
-    
-    # Нусхабардории файлҳо
-    copy_files
-    
-    # Танзимоти клавиатура
-    setup_keyboard
-    
-    # Бозоғозии i3
-    restart_i3
-    
-    echo ""
-    echo "🎉 Насбкунӣ ба анҷом расид!"
-    echo "📚 Маълумоти бештар дар README.md"
-    echo "🔑 Фармонҳои муҳим:"
-    echo "   Mod+Enter     - терминал"
-    echo "   Mod+d         - барномаҳо"
-    echo "   Mod+l         - қулфши экрани"
-    echo "   Mod+Shift+r   - бозоғозии i3"
-    echo ""
-    echo "🌐 Ивази забон: Alt+Shift"
-    echo "🖼️ Тасвири нав: wallpaper-next.sh"
-    echo "🖼️ Интихоби тасвир: wallpaper-gui.py"
-}
-
-# Иҷрои функсияи асосӣ
-main "$@"
+echo "Installed i3 setup to $CONFIG_DIR/i3"
+echo "Reload i3 with Super+Shift+c, then press Super+h for the full guide."

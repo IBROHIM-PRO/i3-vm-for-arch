@@ -1,0 +1,75 @@
+# Gruvbox Dark status bar. i3bar renders these blocks on every active output.
+separator=false
+separator_block_width=15
+markup=pango
+
+[spacer]
+full_text= 
+min_width=500
+align=center
+
+[time]
+command=TZ="Asia/Dushanbe" date '+%H:%M:%S'
+interval=1
+color=#ebdbb2
+align=center
+
+[date]
+command=date '+%a %d %b %Y'
+interval=60
+color=#a89984
+align=center
+
+[spacer_right]
+full_text= 
+min_width=500
+align=center
+
+[sep1]
+command=echo "<span color='#928374'>|</span>"
+interval=once
+
+[volume]
+command=RAW=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null); VOL=$(echo "$RAW" | awk '{printf "%d%%", $2*100}'); MUTE=$(echo "$RAW" | grep -c MUTED); if [ "$MUTE" -gt 0 ]; then echo "<span color='#fb4934'>󰝟 Mute</span>"; else echo "<span color='#83a598'> $VOL</span>"; fi
+interval=1
+signal=10
+
+[sep2]
+command=echo "<span color='#928374'>|</span>"
+interval=once
+
+[network]
+command=IFACE=$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev") print $(i+1)}'); if [ -z "$IFACE" ]; then echo "<span color='#fb4934'>󰈂 No Net</span>"; else SSID=$(iwgetid -r 2>/dev/null); if [ -n "$SSID" ]; then LABEL=" $SSID"; else LABEL="󰈀 Ethernet"; fi; RX1=$(awk -v i="${IFACE}:" '$1==i{print $2}' /proc/net/dev); TX1=$(awk -v i="${IFACE}:" '$1==i{print $10}' /proc/net/dev); sleep 1; RX2=$(awk -v i="${IFACE}:" '$1==i{print $2}' /proc/net/dev); TX2=$(awk -v i="${IFACE}:" '$1==i{print $10}' /proc/net/dev); DOWN=$(( (RX2-RX1)/1024 )); UP=$(( (TX2-TX1)/1024 )); echo "<span color='#fabd2f'>$LABEL</span> <span color='#d3869b'>${DOWN}↓ ${UP}↑ KB/s</span>"; fi
+interval=3
+
+[bluetooth]
+command=$HOME/.config/i3/bluetooth-block.sh
+interval=10
+
+[keyboard]
+command=$HOME/.config/i3/keyboard-layout-block.py
+interval=1
+
+[sep3]
+command=echo "<span color='#928374'>|</span>"
+interval=once
+
+[cpu]
+command=L1=$(awk '/^cpu /{print $2,$3,$4,$5,$6,$7,$8}' /proc/stat); sleep 0.4; L2=$(awk '/^cpu /{print $2,$3,$4,$5,$6,$7,$8}' /proc/stat); echo "$L1 $L2" | awk '{u1=$1+$3; t1=$1+$2+$3+$4+$5+$6+$7; u2=$8+$10; t2=$8+$9+$10+$11+$12+$13+$14; dt=t2-t1; if(dt>0) printf "<span color=\"#8ec07c\"> %.0f%%</span>\\n", 100*(u2-u1)/dt; else print "<span color=\"#8ec07c\"> 0%</span>"}'
+interval=2
+
+[memory]
+command=FREE=$(free -h | awk '/^Mem:/{print $3"/"$2}'); echo "<span color='#fe8019'> $FREE</span>"
+interval=5
+
+[sep4]
+command=echo "<span color='#928374'>|</span>"
+interval=once
+
+[battery]
+command=$HOME/.config/i3/battery-block.sh
+interval=30
+
+[sep5]
+command=echo "<span color='#928374'>|</span>"
+interval=once

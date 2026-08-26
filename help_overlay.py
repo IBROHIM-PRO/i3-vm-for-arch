@@ -6,7 +6,7 @@ import os
 # Define your keybindings with descriptions
 KEYBINDINGS = [
     # System Navigation
-    ("Super+Enter", "Terminal (kitty)"),
+    ("Super+Enter", "Terminal (alacritty)"),
     ("Super+d", "Rofi launcher"),
     ("Super+Shift+d", "Dmenu run"),
     ("Super+l", "Lock screen"),
@@ -204,7 +204,7 @@ def create_help_overlay():
 
     # Add system keybindings
     system_keys = [
-        ("Super+Enter", "Terminal (kitty)"),
+        ("Super+Enter", "Terminal (alacritty)"),
         ("Super+d", "Rofi launcher"),
         ("Super+Shift+d", "Dmenu run"),
         ("Super+l", "Lock screen"),

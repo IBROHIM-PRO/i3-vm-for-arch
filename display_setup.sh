@@ -25,4 +25,9 @@ else
 fi
 
 # Re-apply wallpaper after display configuration
-~/.config/i3/set_wallpaper.sh &
+sleep 1
+~/.config/i3/set_wallpaper.sh
+# Also re-apply feh settings for current wallpaper
+if [ -f ~/.fehbg ]; then
+    sh ~/.fehbg
+fi

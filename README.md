@@ -1,140 +1,55 @@
-# i3 Window Manager Configuration
+# Ibrohim's i3 workstation
 
-## Тавсифи конфигурация
+A Gruvbox Dark i3 setup for a laptop plus an external monitor. It includes a
+shared status bar, Rofi/Dunst/Picom themes, wallpaper controls, notifications,
+and battery statistics.
 
-Ин конфигурацияи i3 барои мудирияти равзанаҳо бо тарҳбандии зебо ва имкониятҳои махсуси корбарӣ таҳия шудааст.
+## Install
 
-## Барномаҳои лозимӣ (Required Packages)
-
-### Барои Arch Linux/Manjaro:
 ```bash
-sudo pacman -S i3-wm i3lock i3status i3blocks dmenu rxvt-unicode
-sudo pacman -S xorg-xrandr xorg-setxkbmap xss-lock
-sudo pacman -S picom dunst nm-applet pasystray blueman-applet
-sudo pacman -S python python-pyqt5 python-pillow  # барои wallpaper-gui.py
-sudo pacman -S gxkb  # барои индикатори клавиатура
+git clone https://github.com/IBROHIM-PRO/i3-vm-for-arch.git
+cd i3-vm-for-arch
+./install.sh --deps --wallpapers
 ```
 
-### Барои Ubuntu/Debian:
-```bash
-sudo apt install i3 i3lock i3status i3blocks dmenu rxvt-unicode
-sudo apt install x11-xserver-utils xss-lock
-sudo apt install picom dunst network-manager-gnome pasystray blueman
-sudo apt install python3 python3-pyqt5 python3-pil
-sudo apt install gxkb
-```
+`--deps` installs the Arch Linux dependencies. `--wallpapers` is optional and
+clones [Wallpaper-Bank](https://github.com/JaKooLit/Wallpaper-Bank) into
+`~/Wallpaper-Bank`; it is kept separate because the image collection is large.
+Without those flags, `./install.sh` only installs the configuration files.
 
-## Насб кардан (Installation)
+Reload i3 with `Super+Shift+c`. Press `Super+h` for the complete interactive
+shortcut guide.
 
-1. **Нусхабардории файлҳо:**
-```bash
-# Нусхабардории конфигурацияи i3
-cp config ~/.config/i3/config
+## What is included
 
-# Нусхабардории скриптҳо
-cp *.sh ~/.config/i3/
-cp *.py ~/.config/i3/
+- `config` and all i3 helper scripts
+- `i3blocks/config` — duplicated status indicators on every output
+- `picom/picom.conf`, `rofi/config.rasi`, `dunst/dunstrc`, and Alacritty config
+- Battery tracker and click-to-open battery statistics
+- Notification panel: click a card to jump to and focus its source app
+- Bluetooth and active keyboard layout indicators on laptop and monitor
 
-# Додани иҷозати иҷро ба скриптҳо
-chmod +x ~/.config/i3/*.sh
-chmod +x ~/.config/i3/*.py
-```
+## Screen layout
 
-2. **Танзимоти клавиатура:**
-```bash
-# Танзимати забонҳо (English, Russian, Tajik)
-setxkbmap -layout us,ru,tj -option 'grp:alt_shift_toggle'
-```
+The supplied display script assumes:
 
-3. **Бозоғозии i3:**
-```bash
-i3-msg reload
-# ё
-# барои бозоғозии пурра
-i3-msg restart
-```
+- `HDMI-1`: 2560×1440 @120Hz, primary
+- `eDP-1`: 1680×1050, below the external monitor
 
-## Хусусиятҳои махсус
+Edit `display_setup.sh` and `lid_handler.sh` if your output names or modes are
+different. The notification panel is positioned for the same layout.
 
-### 🖥️ Танзимоти дупарчами монитор
-- **HDMI-1**: Монитори асосӣ (2560x1440@120Hz)
-- **eDP-1**: Монитори ноутбук (1680x1050)
-- **Мухтас**: Автоматӣ танзим мекад ҳангоми пайваст кардан/ҷудо кардани HDMI
+## Main controls
 
-### ⌨️ Пуштибонии бисёрзабона
-- Забонҳо: English (us), Russian (ru), Tajik (tj)
-- Иваз кардан: `Alt+Shift`
-- Индикатор: gxkb
+| Control | Action |
+| --- | --- |
+| `Super+h` | Complete help overlay |
+| `Super+p` | Bruno on the **Code** workspace |
+| `Super+F2` or click battery | Battery statistics |
+| `Super+n` | Notification side panel |
+| `Super+Shift+n` | Notification history in Rofi |
+| Click notification card | Focus its application/workspace |
+| `Alt+Shift` | US / RU / TJ keyboard layout |
 
-### 🖼️ Мудирияти тасвирҳо
-- Скриптҳои автоматӣ барои иваз кардани тасвирҳо
-- GUI барои интихоби тасвир: `wallpaper-gui.py`
-- Фармонҳо:
-  - `wallpaper-next.sh` - тасвири навбатӣ
-  - `wallpaper-prev.sh` - тасвири қаблӣ
-  - `wallpaper-picker.sh` - интихоби тасвир
-
-### 🔐 Қулфши экрани i3lock
-- Ранг: 1d2021 ( Gruvbox dark )
-- Пуштибонии забонҳо ҳангоми қулфшудан
-- Иваз кардан: `Mod+l`
-
-### 🌐 Танзимоти шабака
-- nm-applet - индикатори Wi-Fi
-- pasystray - идораи аудио
-- blueman-applet - идораи Bluetooth
-
-## Фармонҳои муфид
-
-### Фармонҳои асосӣ:
-- `Mod+Enter` - терминал нав
-- `Mod+d` - dmenu ( барномаҳо )
-- `Mod+Shift+q` - пӯшидани равзана
-- `Mod+Shift+r` - бозоғозии i3
-- `Mod+l` - қулф кардани экрани
-- `Mod+Shift+e` - баромадан
-
-### Фармонҳои workspace:
-- `Mod+1-9` - гузариш ба workspace
-- `Mod+Shift+1-9` - интиқоли равзана ба workspace
-
-## Танзимоти иловагӣ
-
-### Барои индикатори батарея:
-Файли `~/.config/i3blocks/config`-ро таҳрир кунед ва илова намоед:
-```
-[battery]
-command=~/.config/i3blocks/battery
-interval=30
-```
-
-### Барои тағйири рангҳо:
-Дар файлҳои `config` тағйир додани мутагиёсети ранг:
-```bash
-set $bg        #282828
-set $fg        #ebdbb2
-set $blue      #458588
-# ва ғайра...
-```
-
-## Мушкилоти имконпазир
-
-### Мушкили забон ҳангоми қулфшудан:
-Агар забон ҳангоми ворид кардани парол иваз нашавад, тафтиш кунед:
-```bash
-# Тафтиши танзимати клавиатура
-setxkbmap -query
-
-# Бозсозии танзимот
-setxkbmap -layout us,ru,tj -option 'grp:alt_shift_toggle'
-```
-
-### Мушкили мониторҳо:
-```bash
-# Бозсозии танзимати монитор
-~/.config/i3/display_setup.sh
-```
-
-## Муаллиф
-
-Конфигурацияи шахсии i3 бо пуштибонии забонҳои тоҷикӣ, русӣ ва англисӣ.
+The system tray itself belongs to the primary i3bar by design. Bluetooth and
+keyboard state are i3blocks entries, so they are visible on both displays.

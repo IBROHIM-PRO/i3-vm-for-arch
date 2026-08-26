@@ -37,15 +37,17 @@ smart_borders on
 
 # ── Startup ──────────────────────────────────────────────────
 exec --no-startup-id dex --autostart --environment i3
-exec --no-startup-id xss-lock --transfer-sleep-lock -- bash -c 'setxkbmap -layout us,ru,tj -option grp:alt_shift_toggle; i3lock --color 1d2021 --nofork'
+exec --no-startup-id xss-lock -- ~/.config/i3/lock_with_layout.sh
 exec --no-startup-id nm-applet
 exec --no-startup-id pasystray
 exec --no-startup-id blueman-applet
 exec --no-startup-id dunst
-exec --no-startup-id picom --config ~/.config/picom/picom.conf -b
+# Restart Picom cleanly on reload as well, so the visual settings are never
+# silently inactive after a config change or an earlier compositor crash.
+exec_always --no-startup-id sh -c 'pkill -x picom 2>/dev/null; exec picom --config "$HOME/.config/picom/picom.conf" -b'
 
 exec_always --no-startup-id ~/.config/i3/display_setup.sh
-exec_always --no-startup-id setxkbmap -layout us,ru,tj -option 'grp:alt_shift_toggle'
+exec_always --no-startup-id setxkbmap -layout us,ru,tj -option '' -option grp:alt_shift_toggle
 exec_always --no-startup-id pkill gxkb; sleep 0.5 && gxkb
 exec_always --no-startup-id ~/.config/i3/set_wallpaper.sh
 
@@ -71,12 +73,13 @@ bindsym XF86MonBrightnessUp   exec --no-startup-id brightnessctl s +10%
 bindsym XF86MonBrightnessDown exec --no-startup-id brightnessctl s 10%-
 
 # ── Screenshots ──────────────────────────────────────────────
-bindsym Print       exec --no-startup-id flameshot full -c
-bindsym $mod+Print  exec --no-startup-id flameshot gui
+bindsym Print  exec --no-startup-id ~/.config/i3/flameshot-wrapper.sh full -c
+bindsym $mod+Print  exec --no-startup-id ~/.config/i3/flameshot-wrapper.sh gui
+bindsym $mod+Shift+s     exec --no-startup-id ~/.config/i3/flameshot-wrapper.sh gui
 
 # ══════════════════════════════════════════════════════════════
 # APP KEYBINDINGS
-# Super+Enter      → Terminal (kitty)
+# Super+Enter      → Terminal (alacritty)
 # Super+b          → Google Chrome
 # Super+Shift+b    → Chromium
 # Super+t          → Telegram
@@ -87,17 +90,20 @@ bindsym $mod+Print  exec --no-startup-id flameshot gui
 # Super+l          → Lock screen
 # Super+Shift+s    → Flameshot GUI
 # ══════════════════════════════════════════════════════════════
-bindsym $mod+Return      exec kitty
+bindsym $mod+Return      exec alacritty
 bindsym $mod+b           exec google-chrome-stable
 #bindsym $mod+Shift+b     exec chromium
 bindsym $mod+t           exec Telegram
 bindsym $mod+e           exec thunar
-bindsym $mod+p           exec /usr/bin/postman
+bindsym $mod+p           exec --no-startup-id /opt/Bruno/bruno
+bindsym $mod+Shift+a     exec --no-startup-id /usr/bin/antigravity
+bindsym $mod+Alt+w     exec webstorm
+bindsym $mod+Alt+d     exec datagrip
+bindsym $mod+Alt+r     exec rider
 bindsym $mod+Shift+p     exec pavucontrol
 bindsym $mod+d           exec --no-startup-id rofi -show drun -show-icons
 bindsym $mod+Shift+d     exec --no-startup-id dmenu_run
-bindsym $mod+l           exec --no-startup-id i3lock --color 1d2021
-bindsym $mod+Shift+s     exec --no-startup-id flameshot gui
+bindsym $mod+l           exec --no-startup-id ~/.config/i3/lock_with_layout.sh
 
 # ── Wallpaper controls ────────────────────────────────────────
 bindsym $mod+Shift+w     exec --no-startup-id python3 ~/.config/i3/wallpaper-gui.py
@@ -105,12 +111,19 @@ bindsym $mod+ctrl+Right  exec --no-startup-id ~/.config/i3/wallpaper-next.sh
 bindsym $mod+ctrl+Left   exec --no-startup-id ~/.config/i3/wallpaper-prev.sh
 
 # ── Help overlay ───────────────────────────────────────────────
-bindsym $mod+Shift+h          exec --no-startup-id python3 ~/.config/i3/help_overlay.py
+bindsym $mod+h          exec --no-startup-id python3 ~/.config/i3/help_rofi.py
+
+# ── Battery stats modal ─────────────────────────────────────────
+bindsym $mod+F2         exec --no-startup-id python3 ~/.config/i3/battery-rofi.py
+
+# ── Notification side panel (right edge, toggle) ────────────────
+bindsym $mod+n          exec --no-startup-id python3 ~/.config/i3/notif-panel.py --toggle
+bindsym $mod+Shift+n    exec --no-startup-id python3 ~/.config/i3/notif-center.py
 
 # ── Window management ────────────────────────────────────────
 bindsym $mod+Shift+q     kill
 bindsym $mod+f           fullscreen toggle
-bindsym $mod+h           split h
+bindsym $mod+Shift+h           split h
 bindsym $mod+v           split v
 bindsym $mod+s           layout stacking
 bindsym $mod+w           layout tabbed
@@ -131,7 +144,7 @@ bindsym $mod+k           focus down
 #bindsym Mod1+Tab       focus output next
 #bindsym Mod1+Shift+Tab focus output prev
 
-bindsym Escape kill
+bindsym $mod+BackSpace kill
 
 bindsym Mod1+Tab       workspace next_on_output
 bindsym Mod1+Shift+Tab workspace prev_on_output
@@ -177,15 +190,34 @@ bindsym $mod+Shift+9 move container to workspace $ws9
 bindsym $mod+Shift+0 move container to workspace $ws10
 
 # ── Assign apps to workspaces ────────────────────────────────
-assign [class="kitty"]               $ws3
-assign [class="Google-chrome"]       $ws1
-assign [class="Telegram"]            $ws4
-assign [class="Postman"]             $ws2
-assign [class="jetbrains-rider"]     $ws2
-assign [class="jetbrains-idea"]      $ws2
-assign [class="jetbrains-clion"]     $ws2
-assign [class="jetbrains-goland"]    $ws2
-assign [class="Thunar"]              $ws2
+# Keep the generic Chrome rule first; the WhatsApp title rule below overrides it.
+assign [class="Google-chrome"] $ws1
+assign [class="Google-chrome" title="WhatsApp.*"] $ws4
+
+# Code ($ws2)
+assign [class="Bruno"]              $ws2
+assign [class="Postman"]            $ws2
+assign [class="Windsurf"]           $ws2
+assign [class="Antigravity"]        $ws2
+assign [class="jetbrains-rider"]    $ws2
+assign [class="jetbrains-idea"]     $ws2
+assign [class="jetbrains-webstorm"] $ws2
+assign [class="jetbrains-datagrip"] $ws2
+
+# Term / chat / files
+assign [class="Alacritty"]       $ws3
+assign [class="kitty"]           $ws3
+assign [class="TelegramDesktop"] $ws4
+assign [class="Thunar"]          $ws5
+
+# Child Window Handling - Keep dialogs in parent workspace
+for_window [window_type="dialog"] move workspace current
+for_window [window_type="utility"] move workspace current
+for_window [window_type="notification"] move workspace current
+# ── Flameshot screenshot tool ────────────────────────────────
+for_window [class="flameshot"] floating enable, border none, fullscreen disable
+for_window [class="Flameshot"] floating enable, border none, fullscreen disable
+for_window [title="flameshot"] floating enable, border none, fullscreen disable
 
 # ── Floating windows ─────────────────────────────────────────
 for_window [class="Pavucontrol"]              floating enable, resize set 700 450
@@ -194,6 +226,16 @@ for_window [class="nm-connection-editor"]     floating enable
 for_window [class="Arandr"]                   floating enable
 for_window [class="Lxappearance"]             floating enable
 for_window [title="i3 Keybindings Help"]     floating enable, resize set 1200 800, move position center
+for_window [title="notif-panel-window"]      floating enable, border none, move position 2160 0
+
+# ── JetBrains modal dialogs (Settings, Plugins, etc.) ────────
+# All JetBrains IDEs: catch dialog-type and known modal titles → center on focused output
+for_window [class="^jetbrains-" window_type="dialog"]  floating enable, move position center
+for_window [class="^jetbrains-" title="Settings"]      floating enable, move position center
+for_window [class="^jetbrains-" title="Plugins"]       floating enable, move position center
+for_window [class="^jetbrains-" title="Find Action"]   floating enable, move position center
+for_window [class="^jetbrains-" title="Run Anything"]  floating enable, move position center
+for_window [class="^jetbrains-" title="Project Structure"] floating enable, move position center
 
 # ── i3 control ───────────────────────────────────────────────
 bindsym $mod+Shift+c reload
@@ -215,6 +257,8 @@ mode "resize" {
     bindsym $mod+r    mode "default"
 }
 bindsym $mod+r mode "resize"
+
+
 
 # ── Status bar ───────────────────────────────────────────────
 bar {
@@ -239,3 +283,7 @@ bar {
         binding_mode       #fe8019 #fe8019 #ffffff
     }
 }
+exec --no-startup-id /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+
+# ── Battery tracker daemon ────────────────────────────────────
+exec_always --no-startup-id ~/.config/i3/start-battery-tracker.sh

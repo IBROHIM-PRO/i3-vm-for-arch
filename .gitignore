@@ -4,10 +4,15 @@ wallpaper-state
 
 # Personal sensitive data
 config.bak
+config.backup
 
 # Temporary files
 *.tmp
 *.log
+*.pid
+__pycache__/
+*.pyc
+*.bak
 
 # OS specific
 .DS_Store
