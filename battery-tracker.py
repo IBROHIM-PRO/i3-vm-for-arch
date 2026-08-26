@@ -15,18 +15,23 @@ from datetime import datetime, timezone
 DATA_DIR = os.path.expanduser("~/.local/share/battery-stats")
 DATA_FILE = os.path.join(DATA_DIR, "history.json")
 PID_FILE = os.path.join(DATA_DIR, "tracker.pid")
-BAT_PATH = "/sys/class/power_supply/BAT0"
+POWER_SUPPLY_PATH = "/sys/class/power_supply"
 POLL_INTERVAL = 60  # seconds
-# A laptop cannot legitimately keep one uninterrupted charge/discharge session
-# for days. This also protects statistics after a suspended system or a clock
-# change.
-MAX_RESUMABLE_SESSION_MINUTES = 36 * 60
+# Do not count suspended/offline time as battery usage after a daemon restart.
+MAX_RESUME_GAP_MINUTES = 10
 
 
 def bat_info():
+    try:
+        battery = next(name for name in os.listdir(POWER_SUPPLY_PATH)
+                       if name.startswith("BAT"))
+    except (FileNotFoundError, StopIteration):
+        return None, None
+    battery_path = os.path.join(POWER_SUPPLY_PATH, battery)
+
     def read(f):
         try:
-            with open(os.path.join(BAT_PATH, f)) as fh:
+            with open(os.path.join(battery_path, f)) as fh:
                 return fh.read().strip()
         except Exception:
             return None
@@ -35,7 +40,10 @@ def bat_info():
     status = read("status")
     if cap is None or status is None:
         return None, None
-    return int(cap), status  # status: Charging / Discharging / Full / Not charging
+    try:
+        return int(cap), status  # Charging / Discharging / Full / Not charging
+    except ValueError:
+        return None, None
 
 
 def load_data():
@@ -50,8 +58,10 @@ def load_data():
 
 
 def save_data(data):
-    with open(DATA_FILE, "w") as f:
+    tmp_file = f"{DATA_FILE}.tmp"
+    with open(tmp_file, "w") as f:
         json.dump(data, f, indent=2)
+    os.replace(tmp_file, DATA_FILE)
 
 
 def now_ts():
@@ -99,7 +109,35 @@ def new_session(stype, ts, cap, date):
 
 
 def status_to_type(status):
-    return "discharging" if status == "Discharging" else "charging"
+    if status == "Discharging":
+        return "discharging"
+    if status == "Charging":
+        return "charging"
+    return None
+
+
+def session_last_seen(session):
+    """Latest trustworthy timestamp in a saved session."""
+    snapshots = session.get("snapshots") or []
+    stamp = snapshots[-1].get("time") if snapshots else session.get("start_time")
+    try:
+        return datetime.fromisoformat(stamp)
+    except (TypeError, ValueError):
+        return None
+
+
+def update_daily_total(data, session, fallback_date):
+    """Record a completed, valid session once."""
+    duration = session.get("duration_min") or 0
+    if duration <= 0:
+        return
+    daily = data.setdefault("daily", {})
+    date = session.get("date", fallback_date)
+    today = daily.setdefault(date, {
+        "discharge_min": 0, "charge_min": 0, "min_cap": 100, "max_cap": 0,
+    })
+    key = "discharge_min" if session["type"] == "discharging" else "charge_min"
+    today[key] = round(today[key] + duration, 1)
 
 
 def main():
@@ -118,17 +156,15 @@ def main():
 
     prev_cap, prev_status = bat_info()
     current_session = None
+    initial_type = status_to_type(prev_status)
 
-    # Resume an open session only when it is recent. A stale record otherwise
-    # turns weeks or months while the daemon was stopped into battery time.
+    # Resume only an uninterrupted recent session with the same power state.
     for s in reversed(sessions):
         if s.get("end_time") is None:
-            try:
-                age_min = (datetime.now(timezone.utc) -
-                           datetime.fromisoformat(s["start_time"])).total_seconds() / 60
-            except Exception:
-                age_min = MAX_RESUMABLE_SESSION_MINUTES + 1
-            if age_min <= MAX_RESUMABLE_SESSION_MINUTES:
+            seen = session_last_seen(s)
+            age_min = ((datetime.now(timezone.utc) - seen).total_seconds() / 60
+                       if seen and seen.tzinfo else MAX_RESUME_GAP_MINUTES + 1)
+            if age_min <= MAX_RESUME_GAP_MINUTES and s.get("type") == initial_type:
                 current_session = s
             else:
                 sessions.remove(s)
@@ -145,34 +181,31 @@ def main():
         date = now_date()
         stype = status_to_type(status)
 
+        # Full/Not charging do not represent a charging session. Finish any
+        # current session instead of creating a fake charging record.
+        if stype is None:
+            if current_session is not None:
+                close_session(current_session, prev_cap if prev_cap is not None else cap, ts)
+                update_daily_total(data, current_session, date)
+                current_session = None
+                save_data(data)
+            prev_cap, prev_status = cap, status
+            time.sleep(POLL_INTERVAL)
+            continue
+
         if current_session is None:
             current_session = new_session(stype, ts, cap, date)
             sessions.append(current_session)
+        elif current_session["type"] != stype:
+            # Close with the last state observed before plug/unplug, then
+            # begin a clean session. Do not add a charging sample to the old
+            # discharge session (or the reverse).
+            close_session(current_session, prev_cap if prev_cap is not None else cap, ts)
+            update_daily_total(data, current_session, date)
+            current_session = new_session(stype, ts, cap, date)
+            sessions.append(current_session)
         else:
-            # Always append snapshot first
             current_session["snapshots"].append({"time": ts, "cap": cap})
-
-            status_changed = (prev_status is not None and status != prev_status)
-            if status_changed:
-                # Close with the PREVIOUS cap (last known value before plug/unplug)
-                close_session(current_session, prev_cap if prev_cap is not None else cap, ts)
-
-                # Update daily totals for the closed session
-                daily = data.setdefault("daily", {})
-                s_date = current_session.get("date", date)
-                today = daily.setdefault(s_date, {
-                    "discharge_min": 0, "charge_min": 0,
-                    "min_cap": 100, "max_cap": 0,
-                })
-                dur = current_session.get("duration_min") or 0
-                if current_session["type"] == "discharging":
-                    today["discharge_min"] = round(today["discharge_min"] + dur, 1)
-                else:
-                    today["charge_min"] = round(today["charge_min"] + dur, 1)
-
-                # Start fresh session
-                current_session = new_session(stype, ts, cap, date)
-                sessions.append(current_session)
 
         # Track daily min/max cap
         daily = data.setdefault("daily", {})

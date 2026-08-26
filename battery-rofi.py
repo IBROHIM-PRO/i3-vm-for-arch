@@ -17,14 +17,18 @@ import subprocess
 from datetime import datetime, timezone, timedelta
 
 DATA_FILE = os.path.expanduser("~/.local/share/battery-stats/history.json")
-BAT_PATH  = "/sys/class/power_supply/BAT0"
+POWER_SUPPLY_PATH = "/sys/class/power_supply"
+MAX_VALID_SESSION_MINUTES = 36 * 60
+RANGE_HISTORY_DAYS = 90
 
 
 # ── Hardware helpers ──────────────────────────────────────────────────────────
 
 def read_bat(f):
     try:
-        with open(os.path.join(BAT_PATH, f)) as fh:
+        battery = next(name for name in os.listdir(POWER_SUPPLY_PATH)
+                       if name.startswith("BAT"))
+        with open(os.path.join(POWER_SUPPLY_PATH, battery, f)) as fh:
             return fh.read().strip()
     except Exception:
         return None
@@ -72,12 +76,12 @@ def fmt_duration(minutes, show_zero=False):
     if minutes is None or minutes < 0:
         return "—"
     if minutes < 1 and not show_zero:
-        return "< 1д"
+        return "< 1 дақ"
     h = int(minutes) // 60
     m = int(minutes) % 60
     if h > 0:
-        return f"{h}с {m:02d}д"
-    return f"{m}д"
+        return f"{h} соат {m:02d} дақ"
+    return f"{m} дақ"
 
 
 # ── Session analytics ─────────────────────────────────────────────────────────
@@ -119,7 +123,8 @@ def sessions_in_window(sessions, stype, days):
 
 
 def total_minutes(sessions_list):
-    return sum(s.get("duration_min", 0) or 0 for s in sessions_list)
+    return sum(s.get("duration_min", 0) or 0 for s in sessions_list
+               if 0 < (s.get("duration_min", 0) or 0) <= MAX_VALID_SESSION_MINUTES)
 
 
 def avg_per_day(sessions_list, days):
@@ -128,7 +133,8 @@ def avg_per_day(sessions_list, days):
 
 
 def avg_session_duration(sessions_list):
-    durs = [s["duration_min"] for s in sessions_list if s.get("duration_min")]
+    durs = [s["duration_min"] for s in sessions_list
+            if s.get("duration_min") and s["duration_min"] <= MAX_VALID_SESSION_MINUTES]
     return sum(durs) / len(durs) if durs else None
 
 
@@ -142,6 +148,11 @@ def get_segment_averages(sessions):
 
     for s in sessions:
         if s.get("type") != "discharging":
+            continue
+        try:
+            if ts_to_dt(s["start_time"]) < datetime.now(timezone.utc) - timedelta(days=RANGE_HISTORY_DAYS):
+                continue
+        except Exception:
             continue
         snaps = s.get("snapshots", [])
         if len(snaps) < 2:
@@ -282,7 +293,7 @@ def build_entries(bat, data):
         row("󰁾", "80%  → 20%", fmt_duration(segs["80-20"])  if segs["80-20"]  else "маълумот нест")
         row("󰂃", "20%  → 5%",  fmt_duration(segs["20-5"])   if segs["20-5"]   else "маълумот нест",
             val_color="#fb4934")
-        total_s = sum(v for v in segs.values() if v)
+        total_s = sum(segs.values()) if all(segs.values()) else None
         if total_s:
             row("󱧥", "100% → 5%  (якҷоя)", fmt_duration(total_s))
     else:
@@ -303,7 +314,7 @@ def build_entries(bat, data):
                 dt  = ts_to_dt(s["start_time"]).strftime("%d.%m %H:%M")
             except Exception:
                 dt = "?"
-            rate_str = f"  ({mpp:.1f}д/%)" if mpp else ""
+            rate_str = f"  ({mpp:.1f} дақ/%)" if mpp else ""
             row("󰁹", f"{dt}  |  {sc}%→{ec}%",
                 f"{fmt_duration(dur)}{rate_str}", val_color="#fabd2f")
     else:
@@ -324,7 +335,7 @@ def build_entries(bat, data):
                 dt  = ts_to_dt(s["start_time"]).strftime("%d.%m %H:%M")
             except Exception:
                 dt = "?"
-            rate_str = f"  ({mpp:.1f}д/%)" if mpp else ""
+            rate_str = f"  ({mpp:.1f} дақ/%)" if mpp else ""
             row("󱐋", f"{dt}  |  {sc}%→{ec}%",
                 f"{fmt_duration(dur)}{rate_str}", val_color="#b8bb26")
     else:
