@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Reliable i3blocks battery indicator with a click-to-open stats modal."""
+import os
+import subprocess
+from pathlib import Path
+
+
+POWER = Path("/sys/class/power_supply")
+
+
+def read(name: str, fallback: str = "") -> str:
+    try:
+        return (POWER / BATTERY / name).read_text().strip()
+    except OSError:
+        return fallback
+
+
+BATTERY = next((entry.name for entry in POWER.iterdir()
+                if entry.name.startswith("BAT")), "")
+
+if os.environ.get("BLOCK_BUTTON") == "1":
+    subprocess.Popen(
+        ["python3", str(Path.home() / ".config/i3/battery-rofi.py")],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+if BATTERY:
+    capacity = read("capacity", "0")
+    status = read("status", "Unknown")
+    try:
+        percent = int(capacity)
+    except ValueError:
+        percent = 0
+
+    if status == "Charging":
+        color, icon = "#b8bb26", "󱐋󰁹"
+    elif percent <= 20:
+        color, icon = "#fb4934", "󰂃"
+    else:
+        color, icon = "#fabd2f", "󰁹"
+    print(f"<span color='{color}'>{icon} {percent}%</span>")

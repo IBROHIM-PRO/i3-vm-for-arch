@@ -67,8 +67,8 @@ command=echo "<span color='#928374'>|</span>"
 interval=once
 
 [battery]
-command=$HOME/.config/i3/battery-block.sh
-interval=30
+command=python3 $HOME/.config/i3/battery-block.py
+interval=1
 
 [sep5]
 command=echo "<span color='#928374'>|</span>"
