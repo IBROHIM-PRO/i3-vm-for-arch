@@ -153,10 +153,16 @@ def get_segment_averages(sessions):
             if len(in_r) < 2:
                 return None
             try:
-                t0 = ts_to_dt(in_r[0]["time"])
-                t1 = ts_to_dt(in_r[-1]["time"])
-                m  = (t1 - t0).total_seconds() / 60
-                return m if m > 0 else None
+                # Sum only consecutive samples.  A suspend, shutdown, or
+                # daemon restart can leave a multi-hour gap which is not time
+                # spent draining through this range.
+                minutes = 0.0
+                for earlier, later in zip(in_r, in_r[1:]):
+                    delta = (ts_to_dt(later["time"]) -
+                             ts_to_dt(earlier["time"])).total_seconds() / 60
+                    if 0 < delta <= 5:
+                        minutes += delta
+                return minutes if minutes > 0 else None
             except Exception:
                 return None
 

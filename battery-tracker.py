@@ -9,12 +9,18 @@ import json
 import os
 import sys
 import time
+import atexit
 from datetime import datetime, timezone
 
 DATA_DIR = os.path.expanduser("~/.local/share/battery-stats")
 DATA_FILE = os.path.join(DATA_DIR, "history.json")
+PID_FILE = os.path.join(DATA_DIR, "tracker.pid")
 BAT_PATH = "/sys/class/power_supply/BAT0"
 POLL_INTERVAL = 60  # seconds
+# A laptop cannot legitimately keep one uninterrupted charge/discharge session
+# for days. This also protects statistics after a suspended system or a clock
+# change.
+MAX_RESUMABLE_SESSION_MINUTES = 36 * 60
 
 
 def bat_info():
@@ -98,15 +104,35 @@ def status_to_type(status):
 
 def main():
     data = load_data()
+    with open(PID_FILE, "w") as f:
+        f.write(str(os.getpid()))
+
+    def clear_pid():
+        try:
+            if open(PID_FILE).read().strip() == str(os.getpid()):
+                os.unlink(PID_FILE)
+        except OSError:
+            pass
+    atexit.register(clear_pid)
     sessions = data.setdefault("sessions", [])
 
     prev_cap, prev_status = bat_info()
     current_session = None
 
-    # Resume open session if daemon restarted
+    # Resume an open session only when it is recent. A stale record otherwise
+    # turns weeks or months while the daemon was stopped into battery time.
     for s in reversed(sessions):
         if s.get("end_time") is None:
-            current_session = s
+            try:
+                age_min = (datetime.now(timezone.utc) -
+                           datetime.fromisoformat(s["start_time"])).total_seconds() / 60
+            except Exception:
+                age_min = MAX_RESUMABLE_SESSION_MINUTES + 1
+            if age_min <= MAX_RESUMABLE_SESSION_MINUTES:
+                current_session = s
+            else:
+                sessions.remove(s)
+                save_data(data)
             break
 
     while True:
