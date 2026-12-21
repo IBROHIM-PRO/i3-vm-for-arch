@@ -83,6 +83,24 @@ translated in place (open a new terminal after installing).
 It uses `translate-shell`, `xclip` and `xdotool`; `./install.sh` installs them
 when they are missing. Translation needs an internet connection.
 
+## Touchpad
+
+`./install.sh` installs `xorg-xinput` and `touchegg` on a laptop and enables
+`touchegg.service`. Tap to click (two fingers: right click, three: middle),
+two-finger natural scrolling, and taps are ignored while typing.
+`Super+F9` or the Fn touchpad key turns the touchpad off and on.
+
+| Gesture | Action |
+| --- | --- |
+| 3 fingers ← / → | next / previous workspace |
+| 3 fingers ↑ | list of all windows |
+| 3 fingers ↓ | last workspace |
+| 4 fingers ← / → | focus the other monitor |
+| 4 fingers ↑ | fullscreen on / off |
+| 4 fingers ↓ | move the window to the other monitor |
+
+Gestures live in `touchegg/touchegg.conf`; settings in `touchpad.sh`.
+
 ## What is included
 
 - `config` and all i3 helper scripts

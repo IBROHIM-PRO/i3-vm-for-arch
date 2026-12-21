@@ -59,6 +59,16 @@ HELP_ITEMS = [
     ("globe", "Super+Ctrl+t", "Танҳо матни интихобшударо тарҷума кун"),
     ("globe", "Super+Alt+t", "Забони тарҷумаро интихоб кун (пешфарз EN)"),
 
+    ("cursor", None, "Touchpad — ишораҳо (gestures)"),
+    ("cursor", "3 ангушт ← / →", "Workspace-и баъдӣ / пештара"),
+    ("cursor", "3 ангушт ↑", "Рӯйхати ҳамаи равзанаҳо"),
+    ("cursor", "3 ангушт ↓", "Ба workspace-и охирин"),
+    ("cursor", "4 ангушт ← / →", "Ба монитори дигар"),
+    ("cursor", "4 ангушт ↑", "Fullscreen фаъол / хомӯш"),
+    ("cursor", "4 ангушт ↓", "Равзанаро ба монитори дигар"),
+    ("cursor", "1 / 2 / 3 ангушт tap", "Клик / клики рост / клики миёна"),
+    ("cursor", "Super+F9 / Fn", "Touchpad хомӯш / фаъол"),
+
     ("sliders", None, "Тугмаҳои сахтафзор"),
     ("volume", "Volume keys", "±5%, mute speaker / mic"),
     ("brightness", "Brightness keys", "±10% равшанӣ"),

@@ -50,7 +50,7 @@ install_dependencies() {
         network-manager-applet blueman brightnessctl \
         pipewire wireplumber libpulse python python-pillow tk \
         xdotool xorg-xprop ffmpeg gxkb dex polkit-gnome libnotify librsvg \
-        bluez-utils wireless_tools thunar pavucontrol translate-shell xclip \
+        bluez-utils wireless_tools thunar pavucontrol translate-shell xclip xorg-xinput touchegg \
         ttf-liberation ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols noto-fonts
 }
 
@@ -71,6 +71,30 @@ install_translate_tools() {
     fi
 }
 
+# Laptops only: touchpad settings need xinput, gestures need touchegg, whose
+# root daemon (touchegg.service) must run for the per-user client to work.
+install_touchpad_tools() {
+    grep -qi touchpad /proc/bus/input/devices 2>/dev/null || return 0
+    command -v pacman >/dev/null || { echo "Install xorg-xinput and touchegg for the touchpad." >&2; return 0; }
+    local missing=()
+    command -v xinput >/dev/null || missing+=(xorg-xinput)
+    command -v touchegg >/dev/null || missing+=(touchegg)
+    if [ ${#missing[@]} -gt 0 ]; then
+        echo "Installing touchpad tools: ${missing[*]}"
+        sudo pacman -S --needed --noconfirm "${missing[@]}" ||
+            { echo "Could not install ${missing[*]}; touchpad gestures will not work." >&2; return 0; }
+    fi
+    if ! systemctl is-active --quiet touchegg.service; then
+        sudo systemctl enable --now touchegg.service ||
+            echo "Could not start touchegg.service; gestures will not work." >&2
+    fi
+    # Apply now, without logging out: the settings and the gesture client.
+    if [ -n "${DISPLAY:-}" ]; then
+        "$REPO_DIR/touchpad.sh" setup
+        pgrep -u "$USER" -x touchegg >/dev/null || setsid -f touchegg >/dev/null 2>&1
+    fi
+}
+
 copy_file() {
     local source=$1 target=$2
     install -Dm755 "$source" "$target"
@@ -87,7 +111,7 @@ install_i3() {
 
     local file
     for file in \
-        battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh volume-block.sh translate.sh translate-readline.bash \
+        battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh volume-block.sh translate.sh translate-readline.bash touchpad.sh \
         flameshot-wrapper.sh keyboard-layout-block.py lid_handler.sh \
         lock_with_layout.sh notif-hook.sh set_wallpaper.sh start-battery-tracker.sh \
         wallpaper-daemon.sh wallpaper-next.sh wallpaper-picker.sh wallpaper-prev.sh \
@@ -117,6 +141,7 @@ install_optional_configs() {
     [ -f "$REPO_DIR/picom/picom.conf" ] && copy_data_file "$REPO_DIR/picom/picom.conf" "$CONFIG_DIR/picom/picom.conf"
     [ -f "$REPO_DIR/rofi/config.rasi" ] && copy_data_file "$REPO_DIR/rofi/config.rasi" "$CONFIG_DIR/rofi/config.rasi"
     [ -f "$REPO_DIR/dunst/dunstrc" ] && copy_data_file "$REPO_DIR/dunst/dunstrc" "$CONFIG_DIR/dunst/dunstrc"
+    [ -f "$REPO_DIR/touchegg/touchegg.conf" ] && copy_data_file "$REPO_DIR/touchegg/touchegg.conf" "$CONFIG_DIR/touchegg/touchegg.conf"
     [ -f "$REPO_DIR/alacritty/alacritty.toml" ] && copy_data_file "$REPO_DIR/alacritty/alacritty.toml" "$CONFIG_DIR/alacritty/alacritty.toml"
 }
 
@@ -155,6 +180,7 @@ install_wallpapers() {
 
 $INSTALL_DEPS && install_dependencies
 install_translate_tools
+install_touchpad_tools
 install_i3
 install_optional_configs
 "$REPO_DIR/theme/apply-dark-theme.sh"
