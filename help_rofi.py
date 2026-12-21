@@ -53,9 +53,11 @@ HELP_ITEMS = [
     ("refresh", "Super+Shift+c / r", "Reload / restart i3"),
     ("logout", "Super+Shift+e", "Exit i3"),
     ("keyboard", "Alt+Shift", "US / RU / TJ"),
-    ("globe", "Super+Shift+t", "Тарҷумаи майдон дар ҷояш"),
-    ("globe", "Super+Ctrl+t", "Тарҷумаи матни интихобшуда"),
-    ("globe", "Super+Alt+t", "Интихоби забони тарҷума"),
+
+    ("globe", None, "Тарҷума (translate) — дар ҳар барнома ва терминал"),
+    ("globe", "Super+Shift+t", "Матни майдонро тарҷума кун (боз пахш: матни аслӣ)"),
+    ("globe", "Super+Ctrl+t", "Танҳо матни интихобшударо тарҷума кун"),
+    ("globe", "Super+Alt+t", "Забони тарҷумаро интихоб кун (пешфарз EN)"),
 
     ("sliders", None, "Тугмаҳои сахтафзор"),
     ("volume", "Volume keys", "±5%, mute speaker / mic"),
@@ -65,6 +67,7 @@ HELP_ITEMS = [
     ("volume", "Click / scroll volume", "Pavucontrol / ±5% · right: mute"),
     ("battery-good", "Click battery", "Омори батарея"),
     ("bluetooth", "Click Bluetooth", "Blueman manager"),
+    ("globe", "Click 󰗊 EN", "Забони тарҷумаро иваз кун"),
     ("keyboard", "󰌌 US / RU / TJ", "Layout-и фаъол"),
 ]
 
