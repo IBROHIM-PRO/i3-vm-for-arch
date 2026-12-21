@@ -95,9 +95,8 @@ def _short(path):
 
 
 def ask(question, default=False):
-    # No one to answer (a pipe, a script): never act on a guess.
     if not sys.stdin.isatty():
-        return False
+        return default
     hint = T("[ҳа/не]", "[да/нет]", "[y/n]")
     try:
         answer = input(f"{_c('1;33', '?')} {question} {hint} ").strip().lower()
@@ -381,57 +380,6 @@ def check_app_config(startup):
             run(["nvim", target], check=False)
 
 
-def target_major(csproj):
-    """The .NET major version a project targets (9 for net9.0), also when it
-    is set in a Directory.Build.props above it."""
-    for f in [csproj, *[d / "Directory.Build.props" for d in csproj.parents]]:
-        m = re.search(r"<TargetFrameworks?>\s*net(\d+)\.\d", _read(f))
-        if m:
-            return int(m.group(1))
-        if Path(f).parent == HOME:
-            break
-    return None
-
-
-def ensure_runtime(csproj):
-    """`dotnet run` builds with the newest SDK but runs on the runtime the
-    project targets: install that runtime (and ASP.NET Core for web apps)
-    when it is missing, instead of failing after the build."""
-    major = target_major(csproj)
-    if not major:
-        return
-    have = set()
-    for line in capture(["dotnet", "--list-runtimes"]).splitlines():
-        m = re.match(r"(\S+) (\d+)\.", line)
-        if m:
-            have.add((m.group(1), int(m.group(2))))
-    needed = [("Microsoft.NETCore.App", "dotnet-runtime")]
-    if 'Sdk="Microsoft.NET.Sdk.Web"' in _read(csproj) or "Microsoft.AspNetCore.App" in _read(csproj):
-        needed.append(("Microsoft.AspNetCore.App", "aspnet-runtime"))
-    missing = [base for name, base in needed if (name, major) not in have]
-    if not missing:
-        return
-    # The current version is in the Arch repos; older ones are in the AUR.
-    repo = re.search(r"Version\s*:\s*(\d+)\.", capture(["pacman", "-Si", "dotnet-runtime"]))
-    in_repo = repo and int(repo.group(1)) == major
-    pkgs = [base if in_repo else f"{base}-{major}.0-bin" for base in missing]
-    warn(T(f"{csproj.stem} ба .NET {major} ниёз дорад, вале он насб нест: {' '.join(pkgs)}",
-           f"{csproj.stem} нужен .NET {major}, но он не установлен: {' '.join(pkgs)}",
-           f"{csproj.stem} needs .NET {major}, which is not installed: {' '.join(pkgs)}"))
-    helper = next((h for h in ("yay", "paru") if shutil.which(h)), None)
-    if helper:
-        cmd = [helper, "-S", "--needed", *pkgs]
-    elif in_repo:
-        cmd = ["sudo", "pacman", "-S", "--needed", *pkgs]
-    else:
-        die(T(f"Аз AUR насб кунед (yay лозим): {' '.join(pkgs)}", f"Установите из AUR (нужен yay): {' '.join(pkgs)}",
-              f"Install from the AUR (needs yay): {' '.join(pkgs)}"))
-    if ask(T("Ҳозир насб кунам?", "Установить сейчас?", "Install it now?"), True):
-        run(cmd)
-    else:
-        sys.exit(1)
-
-
 def ef_command(startup):
     """`dotnet ef` from the startup folder: the local tool manifest
     (dotnet-tools.json) above it is used, else a global dotnet-ef."""
@@ -497,7 +445,6 @@ def cmd_run(args, watch=False):
     name = args[0] if args else None
     if p.dotnet and not (p.node and name and any(name.lower() in d.name.lower() for d in p.node_dirs)):
         startup = p.startup(name)
-        ensure_runtime(startup)
         check_app_config(startup)
         verb = ["watch", "run"] if watch else ["run"]
         # From the project folder, as Rider does: the app finds its config files there.
@@ -522,8 +469,6 @@ def cmd_test(args):
     p = project_or_die()
     if p.dotnet:
         target = p.build_target()
-        for proj in [c for c in p.csprojs if _is_test(c)]:
-            ensure_runtime(proj)
         extra = ["--filter", args[0]] if args else []
         run(["dotnet", "test", target, *extra])
     for d in p.node_dirs if not p.dotnet else []:
@@ -664,7 +609,6 @@ def cmd_db(args):
                                                              "В каком проекте миграции?",
                                                              "Which project holds the migrations?")), context_arg
     startup = p.startup()
-    ensure_runtime(startup)
     check_app_config(startup)
     ef = ef_command(startup)
     common = ["--project", mproj, "--startup-project", startup] + (["--context", ctx] if ctx else [])
