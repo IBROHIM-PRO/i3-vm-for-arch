@@ -72,6 +72,17 @@ Put images (png/jpg/webp) anywhere under `~/Wallpaper-Bank/wallpapers` or
 | `Super+Shift+w` | Wallpaper picker (Enter applies; toggle auto-rotate) |
 | `Super+Ctrl+→` / `Super+Ctrl+←` | Next / previous wallpaper |
 
+## Translate
+
+Type in any text field (Telegram, Chrome, ...) and press `Super+Shift+t`: the
+whole field is replaced by its translation. `Super+Ctrl+t` translates only the
+selected text. `Super+Alt+t` (or a click on the `EN` pill in the bar) picks the
+target language, English by default. In a terminal the bash command line is
+translated in place (open a new terminal after installing).
+
+It uses `translate-shell`, `xclip` and `xdotool`; `./install.sh` installs them
+when they are missing. Translation needs an internet connection.
+
 ## What is included
 
 - `config` and all i3 helper scripts

@@ -54,6 +54,23 @@ install_dependencies() {
         ttf-liberation ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols noto-fonts
 }
 
+# The translator (Super+Shift+t) needs these three; install them even without
+# --deps when one is missing, since a plain ./install.sh is the usual way in.
+install_translate_tools() {
+    local missing=() cmd pkg
+    for cmd in trans:translate-shell xclip:xclip xdotool:xdotool; do
+        command -v "${cmd%%:*}" >/dev/null || missing+=("${cmd#*:}")
+    done
+    [ ${#missing[@]} -eq 0 ] && return 0
+    if command -v pacman >/dev/null; then
+        echo "Installing translator tools: ${missing[*]}"
+        sudo pacman -S --needed --noconfirm "${missing[@]}" ||
+            echo "Could not install ${missing[*]}; translation (Super+Shift+t) will not work." >&2
+    else
+        echo "Install ${missing[*]} for translation (Super+Shift+t)." >&2
+    fi
+}
+
 copy_file() {
     local source=$1 target=$2
     install -Dm755 "$source" "$target"
@@ -137,6 +154,7 @@ install_wallpapers() {
 }
 
 $INSTALL_DEPS && install_dependencies
+install_translate_tools
 install_i3
 install_optional_configs
 "$REPO_DIR/theme/apply-dark-theme.sh"
