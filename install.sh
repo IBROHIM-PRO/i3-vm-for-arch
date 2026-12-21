@@ -146,18 +146,20 @@ install_translate_tools() {
     fi
 }
 
-# Laptops only: touchpad settings need xinput, gestures need touchegg, whose
-# root daemon (touchegg.service) must run for the per-user client to work.
+# Laptops only: touchpad settings need xinput. Gestures come from gestures.py,
+# which reads libinput (libinput-tools + the input group); touchegg, whose root
+# daemon (touchegg.service) must run, is its fallback.
 install_touchpad_tools() {
     grep -qi touchpad /proc/bus/input/devices 2>/dev/null || return 0
     command -v pacman >/dev/null || {
-        warn "Барои touchpad xorg-xinput ва touchegg-ро насб кунед." \
-             "Для тачпада установите xorg-xinput и touchegg." \
-             "Install xorg-xinput and touchegg for the touchpad."
+        warn "Барои touchpad xorg-xinput, libinput-tools ва touchegg-ро насб кунед." \
+             "Для тачпада установите xorg-xinput, libinput-tools и touchegg." \
+             "Install xorg-xinput, libinput-tools and touchegg for the touchpad."
         return 0
     }
     local missing=()
     command -v xinput >/dev/null || missing+=(xorg-xinput)
+    command -v libinput >/dev/null || missing+=(libinput-tools)
     command -v touchegg >/dev/null || missing+=(touchegg)
     if [ ${#missing[@]} -gt 0 ]; then
         say "Насби асбобҳои touchpad: ${missing[*]}" \
@@ -176,10 +178,16 @@ install_touchpad_tools() {
                  "Не удалось запустить touchegg.service; жесты не будут работать." \
                  "Could not start touchegg.service; gestures will not work."
     fi
+    # gestures.py reads /dev/input; the group counts from the next login.
+    if ! id -nG "$USER" | grep -qw input; then
+        sudo usermod -aG input "$USER" &&
+            say "Шумо ба гурӯҳи input илова шудед; ишораҳои нав баъд аз login-и нав кор мекунанд." \
+                "Вы добавлены в группу input; новые жесты заработают после повторного входа." \
+                "You were added to the input group; the new gestures work after logging in again."
+    fi
     # Apply now, without logging out: the settings and the gesture client.
     if [ -n "${DISPLAY:-}" ]; then
         "$REPO_DIR/touchpad.sh" setup
-        pgrep -u "$USER" -x touchegg >/dev/null || setsid -f touchegg >/dev/null 2>&1
     fi
 }
 
@@ -202,7 +210,7 @@ install_i3() {
 
     local file
     for file in \
-        battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh volume-block.sh translate.sh translate-readline.bash touchpad.sh \
+        battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh volume-block.sh translate.sh translate-readline.bash touchpad.sh gestures.py \
         flameshot-wrapper.sh keyboard-layout-block.py lid_handler.sh \
         lock_with_layout.sh notif-hook.sh set_wallpaper.sh start-battery-tracker.sh \
         wallpaper-daemon.sh wallpaper-next.sh wallpaper-picker.sh wallpaper-prev.sh \

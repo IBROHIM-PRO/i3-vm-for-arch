@@ -87,7 +87,8 @@ when they are missing. Translation needs an internet connection.
 
 ## Touchpad
 
-`./install.sh` installs `xorg-xinput` and `touchegg` on a laptop and enables
+`./install.sh` installs `xorg-xinput`, `libinput-tools` and `touchegg` on a
+laptop, adds you to the `input` group (log in again once) and enables
 `touchegg.service`. Tap to click (two fingers: right click, three: middle);
 pressing the bottom-right corner of the pad is a right click too,
 two-finger natural scrolling, and taps are ignored while typing.
@@ -95,14 +96,16 @@ two-finger natural scrolling, and taps are ignored while typing.
 
 | Gesture | Action |
 | --- | --- |
-| 3 fingers ← / → | next / previous workspace |
-| 3 fingers ↑ | list of all windows |
-| 3 fingers ↓ | last workspace |
+| 3 fingers ← / → | next / previous workspace; turn back without lifting |
+| 3 fingers ↑ | list of all windows (once, if it is not open yet) |
+| 3 fingers ↓ | close that list, otherwise last workspace |
 | 4 fingers ← / → | focus the other monitor |
 | 4 fingers ↑ | fullscreen on / off |
 | 4 fingers ↓ | move the window to the other monitor |
 
-Gestures live in `touchegg/touchegg.conf`; settings in `touchpad.sh`.
+Gestures live in `gestures.py`, which reads libinput itself so a swipe can
+change direction; without `libinput-tools` or the `input` group it falls back
+to touchegg (`touchegg/touchegg.conf`). Settings live in `touchpad.sh`.
 
 ## Neovim IDE (optional)
 

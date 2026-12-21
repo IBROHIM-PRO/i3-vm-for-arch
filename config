@@ -63,11 +63,12 @@ for_window [class="Rofi"] floating enable, border none, move position center
 
 # ── Touchpad ─────────────────────────────────────────────────
 # Tap to click, two-finger scroll and right click, no taps while typing
-# (touchpad.sh). Gestures come from touchegg (~/.config/touchegg/touchegg.conf):
-# 3 fingers ← → workspaces, ↑ all windows, ↓ last workspace;
+# (touchpad.sh). Gestures come from gestures.py (libinput; falls back to touchegg):
+# 3 fingers ← → workspaces (turn back without lifting), ↑ all windows (once),
+# ↓ close that list, otherwise last workspace;
 # 4 fingers ← → other monitor, ↑ fullscreen, ↓ move window to other monitor.
 exec_always --no-startup-id ~/.config/i3/touchpad.sh setup
-exec --no-startup-id sh -c 'command -v touchegg >/dev/null && ! pgrep -u "$USER" -x touchegg >/dev/null && exec touchegg'
+exec --no-startup-id ~/.config/i3/gestures.py
 bindsym XF86TouchpadToggle exec --no-startup-id ~/.config/i3/touchpad.sh toggle
 bindsym $mod+F9            exec --no-startup-id ~/.config/i3/touchpad.sh toggle
 
