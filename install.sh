@@ -135,6 +135,7 @@ install_wallpapers() {
 $INSTALL_DEPS && install_dependencies
 install_i3
 install_optional_configs
+"$REPO_DIR/theme/apply-dark-theme.sh"
 install_bundled_wallpapers
 if [ "$INSTALL_WALLPAPERS" = ask ]; then
     if ask_wallpaper_bank; then INSTALL_WALLPAPERS=true; else INSTALL_WALLPAPERS=false; fi

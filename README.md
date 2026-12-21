@@ -45,6 +45,10 @@ One Gruvbox Dark palette and JetBrainsMono Nerd Font everywhere: i3 borders and
 bar, i3blocks "pills", Rofi, Dunst, Alacritty, the Tk panels (`i3theme.py`) and
 a lock screen that shows the blurred current wallpaper with a lock card.
 
+System apps are dark too: `theme/apply-dark-theme.sh` (run by `install.sh`)
+sets Adwaita-dark for GTK 3/4 (`GTK_THEME`), `prefer-dark` for libadwaita, Chrome and
+Electron, and `QT_QPA_PLATFORMTHEME=gtk3` for Qt apps (from the next login).
+
 ## Login screen
 
 `login/` styles the LightDM GTK greeter like the GNOME/GDM login: dark
