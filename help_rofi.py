@@ -53,6 +53,9 @@ HELP_ITEMS = [
     ("refresh", "Super+Shift+c / r", "Reload / restart i3"),
     ("logout", "Super+Shift+e", "Exit i3"),
     ("keyboard", "Alt+Shift", "US / RU / TJ"),
+    ("globe", "Super+Shift+t", "Тарҷума: матн нависед → English"),
+    ("globe", "Super+Ctrl+t", "Матни интихобшуда → English (иваз)"),
+    ("globe", "Super+Alt+t", "Матни интихобшуда → забони дилхоҳ"),
 
     ("sliders", None, "Тугмаҳои сахтафзор"),
     ("volume", "Volume keys", "±5%, mute speaker / mic"),

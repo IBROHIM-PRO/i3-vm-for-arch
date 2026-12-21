@@ -50,7 +50,7 @@ install_dependencies() {
         network-manager-applet blueman brightnessctl \
         pipewire wireplumber libpulse python python-pillow tk \
         xdotool xorg-xprop ffmpeg gxkb dex polkit-gnome libnotify librsvg \
-        bluez-utils wireless_tools thunar pavucontrol \
+        bluez-utils wireless_tools thunar pavucontrol translate-shell xclip \
         ttf-liberation ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols noto-fonts
 }
 
@@ -70,7 +70,7 @@ install_i3() {
 
     local file
     for file in \
-        battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh volume-block.sh \
+        battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh volume-block.sh translate.sh \
         flameshot-wrapper.sh keyboard-layout-block.py lid_handler.sh \
         lock_with_layout.sh notif-hook.sh set_wallpaper.sh start-battery-tracker.sh \
         wallpaper-daemon.sh wallpaper-next.sh wallpaper-picker.sh wallpaper-prev.sh \
