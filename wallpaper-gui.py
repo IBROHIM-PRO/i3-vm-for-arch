@@ -33,21 +33,35 @@ PAGE     = GRID_COLS * GRID_ROWS  # 12 items per page
 WIN_W    = GRID_COLS * (THUMB_W + 20) + 40
 WIN_H    = GRID_ROWS * (THUMB_H + 20) + 180
 
-BG       = "#1d2021"
-BG2      = "#282828"
-BG_ROW   = "#282828"
-BG_HOV   = "#3c3836"
-BG_SEL   = "#1d3557"
-FG       = "#ebdbb2"
-FG_DIM   = "#928374"
-ACCENT   = "#458588"
-GREEN    = "#98971a"
-RED_C    = "#cc241d"
-BORDER   = "#458588"
+from i3theme import P, font, icon as icon_path  # noqa: E402  shared Gruvbox look
 
-FONT     = ("Liberation Mono", 10)
-FONT_B   = ("Liberation Mono", 11, "bold")
-FONT_SM  = ("Liberation Mono", 9)
+BG       = P["bg0h"]
+BG2      = P["bg0"]
+BG_ROW   = P["bg0"]
+BG_HOV   = P["bg2"]
+BG_SEL   = P["purple"]      # ring around the selected / current wallpaper
+FG       = P["fg"]
+FG_DIM   = P["gray"]
+ACCENT   = P["purple"]
+GREEN    = P["green"]
+RED_C    = P["red"]
+BORDER   = P["bg1"]
+
+# Fonts need a Tk root to resolve the installed family; set in WallpaperPicker.
+FONT = FONT_B = FONT_SM = FONT_TITLE = None
+_IMAGES = {}
+
+
+def tk_icon(key, size=24):
+    path = icon_path(key, size)
+    if not path:
+        return None
+    if path not in _IMAGES:
+        try:
+            _IMAGES[path] = tk.PhotoImage(file=path)
+        except tk.TclError:
+            return None
+    return _IMAGES[path]
 
 EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
@@ -170,22 +184,22 @@ class ToggleSwitch(tk.Canvas):
             # white knob — right side
             kx = self.W - r
             self.create_oval(kx - r + 4, 4, kx + r - 4, self.H - 4,
-                             fill="white", outline="")
+                             fill=P["fg"], outline="")
             self.create_text(14, self.H // 2, text="ON",
-                             fill="white", font=("Liberation Mono", 8, "bold"))
+                             fill=P["bg0h"], font=font(8, "bold"))
         else:
             # grey pill
-            self.create_oval(0, 0, self.H, self.H, fill="#555", outline="")
+            self.create_oval(0, 0, self.H, self.H, fill=P["bg2"], outline="")
             self.create_oval(self.W - self.H, 0, self.W, self.H,
-                             fill="#555", outline="")
+                             fill=P["bg2"], outline="")
             self.create_rectangle(r, 0, self.W - r, self.H,
-                                  fill="#555", outline="")
+                                  fill=P["bg2"], outline="")
             # white knob — left side
             kx = r
             self.create_oval(kx - r + 4, 4, kx + r - 4, self.H - 4,
-                             fill="white", outline="")
+                             fill=P["fg"], outline="")
             self.create_text(self.W - 16, self.H // 2, text="OFF",
-                             fill="#ccc", font=("Liberation Mono", 8, "bold"))
+                             fill=P["fg4"], font=font(8, "bold"))
 
     def _click(self, _=None):
         self._on = not self._on
@@ -203,6 +217,9 @@ class ToggleSwitch(tk.Canvas):
 class WallpaperPicker(tk.Tk):
     def __init__(self):
         super().__init__()
+        global FONT, FONT_B, FONT_SM, FONT_TITLE
+        FONT, FONT_B, FONT_SM = font(10), font(11, "bold"), font(9)
+        FONT_TITLE = font(13, "bold")
         self.title("Wallpaper Picker")
         self.configure(bg=BG)
         self.resizable(False, True)
@@ -261,44 +278,51 @@ class WallpaperPicker(tk.Tk):
 
     def _build_ui(self):
         # ── Title bar ────────────────────────────────────────
-        title_bar = tk.Frame(self, bg=BG2, pady=10, padx=14)
+        title_bar = tk.Frame(self, bg=BG, pady=14, padx=18)
         title_bar.pack(fill="x")
 
-        tk.Label(title_bar, text="Wallpaper Picker",
-                 bg=BG2, fg=FG, font=FONT_B).pack(side="left")
+        logo = tk_icon("images", 32)
+        if logo:
+            tk.Label(title_bar, image=logo, bg=BG).pack(side="left", padx=(0, 10))
+        tk.Label(title_bar, text="Wallpapers",
+                 bg=BG, fg=FG, font=FONT_TITLE).pack(side="left")
 
-        # Close button
-        tk.Button(title_bar, text="✕", bg=BG2, fg=FG_DIM,
-                  relief="flat", font=FONT_B, cursor="hand2",
-                  activebackground=RED_C, activeforeground="white",
-                  command=self.destroy).pack(side="right", padx=(4, 0))
+        def icon_button(key, glyph, text, cmd, hover):
+            img = tk_icon(key, 20)
+            label = f" {text}" if text else ("" if img else glyph)
+            btn = tk.Label(title_bar, text=label, image=img or "", compound="left",
+                           bg=BG2, fg=FG, font=FONT, cursor="hand2", padx=10, pady=6)
+            btn.bind("<Button-1>", lambda e: cmd())
+            btn.bind("<Enter>", lambda e: btn.configure(bg=hover))
+            btn.bind("<Leave>", lambda e: btn.configure(bg=BG2))
+            return btn
 
-        # Next / Prev
-        for txt, cmd in [("Prev ◀", self._prev_wall), ("Next ▶", self._next_wall)]:
-            tk.Button(title_bar, text=txt, bg=BG2, fg=FG,
-                      relief="flat", font=FONT, cursor="hand2",
-                      activebackground=ACCENT, activeforeground=FG,
-                      padx=8, command=cmd).pack(side="right", padx=4)
+        icon_button("close", "✕", "", self.destroy, P["red"]).pack(side="right", padx=(6, 0))
+        icon_button("play", "▶", "Next", self._next_wall, BG_HOV).pack(side="right", padx=4)
+        icon_button("history", "◀", "Prev", self._prev_wall, BG_HOV).pack(side="right", padx=4)
 
         # Toggle switch
         self._toggle = ToggleSwitch(
             title_bar, state=is_daemon_running(),
             command=self._on_toggle
         )
-        self._toggle.pack(side="right", padx=12)
+        self._toggle.configure(bg=BG)
+        self._toggle.pack(side="right", padx=(8, 16))
 
-        tk.Label(title_bar, text="Авто селдуши:",
-                 bg=BG2, fg=FG_DIM, font=FONT_SM).pack(side="right")
+        shuffle = tk_icon("shuffle", 20)
+        tk.Label(title_bar, text=" Авто", image=shuffle or "", compound="left",
+                 bg=BG, fg=FG_DIM, font=FONT_SM).pack(side="right")
 
         # ── Search bar ───────────────────────────────────────
-        search_wrap = tk.Frame(self, bg=BG, padx=10, pady=6)
+        search_wrap = tk.Frame(self, bg=BG, padx=18, pady=4)
         search_wrap.pack(fill="x")
 
-        search_bg = tk.Frame(search_wrap, bg=BG2, padx=8, pady=4)
+        search_bg = tk.Frame(search_wrap, bg=BG2, padx=12, pady=8)
         search_bg.pack(fill="x")
 
-        tk.Label(search_bg, text="  ", bg=BG2, fg=FG_DIM,
-                 font=FONT).pack(side="left")
+        search_img = tk_icon("search", 20)
+        tk.Label(search_bg, text="" if search_img else "\uf002 ", image=search_img or "",
+                 bg=BG2, fg=FG_DIM, font=FONT).pack(side="left", padx=(0, 8))
 
         self._search_var = tk.StringVar()
         self._search_var.trace_add("write", self._on_search)
@@ -309,7 +333,7 @@ class WallpaperPicker(tk.Tk):
         self._entry.focus_set()
 
         # ── Separator ────────────────────────────────────────
-        tk.Frame(self, bg=BORDER, height=1).pack(fill="x")
+        tk.Frame(self, bg=BG, height=6).pack(fill="x")
 
         # ── List area ────────────────────────────────────────
         list_wrap = tk.Frame(self, bg=BG)
@@ -396,10 +420,10 @@ class WallpaperPicker(tk.Tk):
             self._list_frame.grid_columnconfigure(col, weight=1)
 
             # thumbnail
-            img_lbl = tk.Label(cell, image=photo, bg=BG_ROW,
+            img_lbl = tk.Label(cell, image=photo, bg=BG_ROW, bd=0,
                                width=THUMB_W, height=THUMB_H)
             img_lbl.image = photo
-            img_lbl.pack()
+            img_lbl.pack(padx=3, pady=3)   # 3px ring shows hover/selection colour
 
             # bind
             for w in (cell, img_lbl):

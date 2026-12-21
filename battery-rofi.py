@@ -16,6 +16,8 @@ import os
 import subprocess
 from datetime import datetime, timezone, timedelta
 
+from i3theme import P, rofi_icon, rofi_theme
+
 DATA_FILE = os.path.expanduser("~/.local/share/battery-stats/history.json")
 POWER_SUPPLY_PATH = "/sys/class/power_supply"
 MAX_VALID_SESSION_MINUTES = 36 * 60
@@ -389,20 +391,40 @@ def build_entries(bat, data):
 
 # ── Rofi renderer ─────────────────────────────────────────────────────────────
 
+# Glyph used by build_entries → icon from the shared icon set.
+GLYPH_ICONS = {
+    "󱐋": "battery-charging", "󰁹": "battery-good", "󰂑": "info",
+    "󱤭": "bolt", "󰂄": "battery-full", "󱑂": "stopwatch", "󰔟": "timer",
+    "⏱": "hourglass", "󰁺": "battery-full", "󰁾": "battery-half",
+    "󰂃": "battery-low", "󱧥": "chart", "📅": "calendar", "󰋌": "heart",
+    "󰔁": "refresh", "": "chart",
+}
+HEADER_ICONS = (
+    ("Ҳолати ҷори", "battery-good"), ("диапазон", "chart"),
+    ("сессияи истифода", "history"), ("сессияи зарядкунӣ", "battery-charging"),
+    ("истифода (холӣ", "calendar"), ("зарядкунӣ", "plug"), ("Саломатӣ", "heart"),
+)
+ROW_SEP = "\x1e"
+
+
 def render_rofi(entries):
     lines = []
     for e in entries:
         if e[0] == "header":
-            lines.append(f"<span foreground='#b8bb26' font_weight='bold'>{e[1]}</span>")
+            title = e[1].strip("━ ").split(" ", 1)[-1]
+            key = next((k for word, k in HEADER_ICONS if word in title), "info")
+            lines.append(f"<span foreground='{P['blue']}' size='large'><b>{title}</b></span>"
+                         + rofi_icon(key))
         elif e[0] == "sep":
-            lines.append(f"<span foreground='#3c3836'>{e[1]}</span>")
+            continue
         elif e[0] == "row":
             _, icon, label, value, lbl_clr, val_clr = e
-            i_s = f"<span foreground='#83a598'>{icon}</span>"
-            l_s = f"<span foreground='{lbl_clr}' font_family='monospace'>{label:<32}</span>"
-            v_s = f"<span foreground='{val_clr}' font_weight='bold'>{value}</span>"
-            lines.append(f"{i_s}  {l_s} {v_s}")
-    return "\n".join(lines)
+            key = GLYPH_ICONS.get(icon)
+            glyph = "" if key and rofi_icon(key) else f"<span foreground='{P['blue']}'>{icon}</span>  "
+            l_s = f"<span foreground='{P['fg4']}'>{label:<30}</span>"
+            v_s = f"<span foreground='{val_clr}'><b>{value}</b></span>"
+            lines.append(f"{glyph}{l_s} {v_s}" + (rofi_icon(key) if key else ""))
+    return ROW_SEP.join(lines)
 
 
 def main():
@@ -416,18 +438,11 @@ def main():
         "-me-accept-entry", "",
         "-me-accept-custom", "",
         "-p", "󰁹 Батарея",
-        "-theme-str", (
-            "window { width: 58%; border-radius: 12px; border: 2px; "
-            "border-color: #fabd2f; background-color: #1d2021; padding: 10px; }"
-        ),
-        "-theme-str", "inputbar { enabled: false; }",
-        "-theme-str", "listview { columns: 1; lines: 24; spacing: 2px; border: 0px; }",
-        "-theme-str", "element { padding: 5px 10px; border-radius: 6px; }",
-        "-theme-str", "element normal normal { background-color: transparent; text-color: #ebdbb2; }",
-        "-theme-str", "element alternate normal { background-color: rgba(255,255,255,0.02); text-color: #ebdbb2; }",
-        "-theme-str", "element selected normal { background-color: #282828; border: 1px; border-color: #fabd2f; }",
-        "-font", "Hack Nerd Font 13",
-    ]
+        "-sep", ROW_SEP, "-no-custom",
+        "-font", "JetBrainsMono Nerd Font 11",
+    ] + rofi_theme(width="52%", accent=P["green"], lines=16,
+                   icon_size="1.5em", inputbar=False)
+
 
     while True:
         result = subprocess.run(rofi_cmd, input=text, text=True, capture_output=True)

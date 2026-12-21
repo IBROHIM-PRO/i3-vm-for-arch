@@ -26,5 +26,5 @@ if display:
     # XkbUseCoreKbd = 0x0100
     if lib.XkbGetState(c.c_void_p(display), 0x0100, c.byref(state)) == 0:
         label = LABELS[state.group] if state.group < len(LABELS) else f"G{state.group + 1}"
-        print(f"<span color='#d79921'>⌨ {label}</span>")
+        print(f" <span color='#fe8019'>󰌌</span> <b>{label}</b> ")
     lib.XCloseDisplay(c.c_void_p(display))

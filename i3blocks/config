@@ -1,75 +1,87 @@
 # Gruvbox Dark status bar. i3bar renders these blocks on every active output.
+# Each block is a "pill": dark background with a coloured underline.
 separator=false
-separator_block_width=15
+separator_block_width=6
 markup=pango
+background=#282828
+border_top=0
+border_left=0
+border_right=0
+border_bottom=2
+border=#3c3836
 
 [spacer]
-full_text= 
+full_text=
 min_width=500
 align=center
+background=#1d2021
+border=#1d2021
 
 [time]
-command=TZ="Asia/Dushanbe" date '+%H:%M:%S'
+command=echo " <span color='#fabd2f'>󰅐</span> <b>$(TZ="Asia/Dushanbe" date '+%H:%M:%S')</b> "
 interval=1
 color=#ebdbb2
+border=#fabd2f
 align=center
 
 [date]
-command=date '+%a %d %b %Y'
+command=echo " <span color='#d3869b'>󰃭</span> $(date '+%a %d %b') "
 interval=60
-color=#a89984
+color=#d5c4a1
+border=#d3869b
 align=center
 
 [spacer_right]
-full_text= 
+full_text=
 min_width=500
 align=center
-
-[sep1]
-command=echo "<span color='#928374'>|</span>"
-interval=once
+background=#1d2021
+border=#1d2021
 
 [volume]
-command=RAW=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null); VOL=$(echo "$RAW" | awk '{printf "%d%%", $2*100}'); MUTE=$(echo "$RAW" | grep -c MUTED); if [ "$MUTE" -gt 0 ]; then echo "<span color='#fb4934'>󰝟 Mute</span>"; else echo "<span color='#83a598'> $VOL</span>"; fi
+command=$HOME/.config/i3/volume-block.sh
 interval=1
 signal=10
-
-[sep2]
-command=echo "<span color='#928374'>|</span>"
-interval=once
+color=#ebdbb2
+border=#83a598
 
 [network]
-command=IFACE=$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev") print $(i+1)}'); if [ -z "$IFACE" ]; then echo "<span color='#fb4934'>󰈂 No Net</span>"; else SSID=$(iwgetid -r 2>/dev/null); if [ -n "$SSID" ]; then LABEL=" $SSID"; else LABEL="󰈀 Ethernet"; fi; RX1=$(awk -v i="${IFACE}:" '$1==i{print $2}' /proc/net/dev); TX1=$(awk -v i="${IFACE}:" '$1==i{print $10}' /proc/net/dev); sleep 1; RX2=$(awk -v i="${IFACE}:" '$1==i{print $2}' /proc/net/dev); TX2=$(awk -v i="${IFACE}:" '$1==i{print $10}' /proc/net/dev); DOWN=$(( (RX2-RX1)/1024 )); UP=$(( (TX2-TX1)/1024 )); echo "<span color='#fabd2f'>$LABEL</span> <span color='#d3869b'>${DOWN}↓ ${UP}↑ KB/s</span>"; fi
+command=IFACE=$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev") print $(i+1)}'); if [ -z "$IFACE" ]; then echo " <span color='#fb4934'>󰤭</span> <span color='#928374'>offline</span> "; else SSID=$(iwgetid -r 2>/dev/null); if [ -n "$SSID" ]; then LABEL="<span color='#fabd2f'>󰤨</span> $SSID"; else LABEL="<span color='#fabd2f'>󰈀</span> Ethernet"; fi; RX1=$(awk -v i="${IFACE}:" '$1==i{print $2}' /proc/net/dev); TX1=$(awk -v i="${IFACE}:" '$1==i{print $10}' /proc/net/dev); sleep 1; RX2=$(awk -v i="${IFACE}:" '$1==i{print $2}' /proc/net/dev); TX2=$(awk -v i="${IFACE}:" '$1==i{print $10}' /proc/net/dev); DOWN=$(( (RX2-RX1)/1024 )); UP=$(( (TX2-TX1)/1024 )); echo " $LABEL <span color='#928374'>󰇚</span>${DOWN}K <span color='#928374'>󰕒</span>${UP}K "; fi
 interval=3
+color=#ebdbb2
+border=#fabd2f
 
 [bluetooth]
 command=$HOME/.config/i3/bluetooth-block.sh
 interval=10
+color=#ebdbb2
+border=#83a598
 
 [keyboard]
 command=$HOME/.config/i3/keyboard-layout-block.py
 interval=1
-
-[sep3]
-command=echo "<span color='#928374'>|</span>"
-interval=once
+color=#ebdbb2
+border=#fe8019
 
 [cpu]
-command=L1=$(awk '/^cpu /{print $2,$3,$4,$5,$6,$7,$8}' /proc/stat); sleep 0.4; L2=$(awk '/^cpu /{print $2,$3,$4,$5,$6,$7,$8}' /proc/stat); echo "$L1 $L2" | awk '{u1=$1+$3; t1=$1+$2+$3+$4+$5+$6+$7; u2=$8+$10; t2=$8+$9+$10+$11+$12+$13+$14; dt=t2-t1; if(dt>0) printf "<span color=\"#8ec07c\"> %.0f%%</span>\n", 100*(u2-u1)/dt; else print "<span color=\"#8ec07c\"> 0%</span>"}'
+command=L1=$(awk '/^cpu /{print $2,$3,$4,$5,$6,$7,$8}' /proc/stat); sleep 0.4; L2=$(awk '/^cpu /{print $2,$3,$4,$5,$6,$7,$8}' /proc/stat); echo "$L1 $L2" | awk '{u1=$1+$3; t1=$1+$2+$3+$4+$5+$6+$7; u2=$8+$10; t2=$8+$9+$10+$11+$12+$13+$14; dt=t2-t1; p=(dt>0)?100*(u2-u1)/dt:0; c=(p>=85)?"#fb4934":"#8ec07c"; printf " <span color=\"%s\"></span> %.0f%% \n", c, p}'
 interval=2
+color=#ebdbb2
+border=#8ec07c
 
 [memory]
-command=FREE=$(free -h | awk '/^Mem:/{print $3"/"$2}'); echo "<span color='#fe8019'> $FREE</span>"
+command=free -h | awk '/^Mem:/{printf " <span color=\"#fe8019\">󰍛</span> %s<span color=\"#928374\">/%s</span> \n", $3, $2}'
 interval=5
-
-[sep4]
-command=echo "<span color='#928374'>|</span>"
-interval=once
+color=#ebdbb2
+border=#fe8019
 
 [battery]
 command=python3 $HOME/.config/i3/battery-block.py
 interval=1
+color=#ebdbb2
+border=#b8bb26
 
-[sep5]
-command=echo "<span color='#928374'>|</span>"
-interval=once
+[tail]
+full_text=
+background=#1d2021
+border=#1d2021

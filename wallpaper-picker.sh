@@ -19,7 +19,7 @@ generate_thumb() {
     local thumb="$THUMB_DIR/${name%.*}.png"
     if [ ! -f "$thumb" ]; then
         ffmpeg -loglevel quiet -i "$src" \
-            -vf "scale=200:120:force_original_aspect_ratio=increase,crop=200:120" \
+            -vf "scale=320:200:force_original_aspect_ratio=increase,crop=320:200" \
             -frames:v 1 -update 1 "$thumb" 2>/dev/null \
             || cp "$src" "$thumb" 2>/dev/null
     fi
@@ -64,9 +64,19 @@ stop_daemon() {
 mapfile -t ALL_WALLS < <(find "$WALLPAPER_DIR" -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" -o -iname "*.bmp" \) | sort)
 
 if [ ${#ALL_WALLS[@]} -eq 0 ]; then
-    notify-send "Wallpaper Picker" "Ягон расм дар $WALLPAPER_DIR ёфт нашуд!"
+    notify-send -a Wallpaper -i "$HOME/.local/share/i3-icons/64/images.png" "Wallpaper Picker" "Ягон расм дар $WALLPAPER_DIR ёфт нашуд!"
     exit 1
 fi
+
+# ── Generate missing thumbnails in parallel (first run only) ────
+JOBS=$(nproc 2>/dev/null || echo 4)
+for img in "${ALL_WALLS[@]}"; do
+    name=$(basename "$img")
+    [ -f "$THUMB_DIR/${name%.*}.png" ] && continue
+    generate_thumb "$img" >/dev/null &
+    while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done
+done
+wait
 
 # ── Build rofi input: "name\0icon\x1fthumbnail_path" ───────────
 ROFI_INPUT=""
@@ -83,7 +93,9 @@ else
     TOGGLE_LABEL="▶ Фаъол кун авторотатсия"
 fi
 
-ROFI_INPUT="$TOGGLE_LABEL\0icon\x1f/usr/share/icons/hicolor/48x48/apps/system-file-manager.png\n$ROFI_INPUT"
+TOGGLE_ICON="$HOME/.local/share/i3-icons/svg/shuffle.svg"
+[ -f "$TOGGLE_ICON" ] || TOGGLE_ICON=/usr/share/icons/hicolor/48x48/apps/system-file-manager.png
+ROFI_INPUT="$TOGGLE_LABEL\0icon\x1f$TOGGLE_ICON\n$ROFI_INPUT"
 
 # ── Launch rofi picker ─────────────────────────────────────────
 CHOSEN=$(printf "%b" "$ROFI_INPUT" | rofi \
@@ -93,12 +105,15 @@ CHOSEN=$(printf "%b" "$ROFI_INPUT" | rofi \
     -show-icons \
     -icon-size 100 \
     -theme-str '
-        window { width: 900px; height: 700px; }
-        listview { columns: 4; lines: 5; scrollbar: true; }
-        element { padding: 4px; }
-        element-icon { size: 100px; }
-        element-text { horizontal-align: 0.5; }
+        window { width: 960px; border-color: #d3869b; }
+        listview { columns: 4; lines: 3; spacing: 10px; fixed-height: true; }
+        element { orientation: vertical; padding: 10px; spacing: 6px; border-radius: 12px; children: [ element-icon, element-text ]; }
+        element-icon { size: 150px; border-radius: 8px; }
+        element-text { horizontal-align: 0.5; text-color: #a89984; }
+        element selected.normal { border: 2px; border-color: #d3869b; background-color: #3c3836; }
     ' \
+    -kb-move-word-forward "" \
+    -kb-move-word-back "" \
     -kb-custom-1 "ctrl+Right" \
     -kb-custom-2 "ctrl+Left" \
     -format "i:s" \
@@ -141,10 +156,10 @@ CHOSEN_NAME=$(echo "$CHOSEN" | cut -d':' -f2-)
 if [ "$ROW_INDEX" = "0" ]; then
     if is_daemon_running; then
         stop_daemon
-        notify-send "Wallpaper" "Авторотатсия хомуш карда шуд"
+        notify-send -a Wallpaper -i "$HOME/.local/share/i3-icons/64/images.png" "Wallpaper" "Авторотатсия хомуш карда шуд"
     else
         start_daemon
-        notify-send "Wallpaper" "Авторотатсия фаъол карда шуд (ҳар ${INTERVAL}с)"
+        notify-send -a Wallpaper -i "$HOME/.local/share/i3-icons/64/images.png" "Wallpaper" "Авторотатсия фаъол карда шуд (ҳар ${INTERVAL}с)"
     fi
     exit 0
 fi
@@ -153,7 +168,7 @@ fi
 for img in "${ALL_WALLS[@]}"; do
     if [ "$(basename "$img")" = "$CHOSEN_NAME" ]; then
         set_wallpaper "$img"
-        notify-send "Wallpaper" "$(basename "$img")"
+        notify-send -a Wallpaper -i "$HOME/.local/share/i3-icons/64/images.png" "Wallpaper" "$(basename "$img")"
         exit 0
     fi
 done

@@ -41,10 +41,16 @@ if BATTERY:
     except ValueError:
         percent = 0
 
+    levels = "󰂎󰁺󰁻󰁼󰁽󰁾󰁿󰂀󰂁󰂂󰁹"
+    icon = levels[min(percent, 100) // 10]
     if status == "Charging":
-        color, icon = "#b8bb26", "󱐋󰁹"
-    elif percent <= 20:
-        color, icon = "#fb4934", "󰂃"
+        color, icon = "#b8bb26", "󰂄"
+    elif status in ("Full", "Not charging"):
+        color = "#b8bb26"
+    elif percent <= 15:
+        color = "#fb4934"
+    elif percent <= 35:
+        color = "#fe8019"
     else:
-        color, icon = "#fabd2f", "󰁹"
-    print(f"<span color='{color}'>{icon} {percent}%</span>")
+        color = "#fabd2f"
+    print(f" <span color='{color}'>{icon}</span> {percent}% ")

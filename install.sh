@@ -6,25 +6,32 @@ REPO_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 CONFIG_DIR=${XDG_CONFIG_HOME:-"$HOME/.config"}
 INSTALL_DEPS=false
 INSTALL_WALLPAPERS=false
+ICON_SOURCE=""
 
 usage() {
     cat <<'EOF'
-Usage: ./install.sh [--deps] [--wallpapers]
+Usage: ./install.sh [--deps] [--wallpapers] [--icons PATH]
 
-  --deps        Install required packages (Arch Linux only).
-  --wallpapers  Clone the optional Wallpaper-Bank into ~/Wallpaper-Bank.
+  --deps         Install required packages (Arch Linux only).
+  --wallpapers   Clone the optional Wallpaper-Bank into ~/Wallpaper-Bank.
+  --icons PATH   Build the UI icons from your copy of the Zappicon pack
+                 (its SVG folder or SVG.zip) into ~/.local/share/i3-icons.
 
 The default installation copies the i3 configuration and helper scripts only.
 EOF
 }
 
-for arg in "$@"; do
-    case "$arg" in
+while [ $# -gt 0 ]; do
+    case "$1" in
         --deps) INSTALL_DEPS=true ;;
         --wallpapers) INSTALL_WALLPAPERS=true ;;
+        --icons)
+            [ $# -ge 2 ] || { echo "--icons needs a path" >&2; exit 2; }
+            ICON_SOURCE=$2; shift ;;
         -h|--help) usage; exit 0 ;;
-        *) echo "Unknown option: $arg" >&2; usage >&2; exit 2 ;;
+        *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
     esac
+    shift
 done
 
 install_dependencies() {
@@ -35,11 +42,11 @@ install_dependencies() {
     sudo pacman -S --needed \
         i3-wm i3lock i3blocks rofi dmenu alacritty feh flameshot \
         xorg-xrandr xorg-xdpyinfo xorg-xsetroot xss-lock picom dunst \
-        network-manager-applet pasystray blueman brightnessctl \
+        network-manager-applet blueman brightnessctl \
         pipewire wireplumber libpulse python python-pillow tk \
-        xdotool xorg-xprop ffmpeg gxkb dex polkit-gnome libnotify \
+        xdotool xorg-xprop ffmpeg gxkb dex polkit-gnome libnotify librsvg \
         bluez-utils wireless_tools thunar pavucontrol \
-        ttf-liberation ttf-hack-nerd ttf-nerd-fonts-symbols noto-fonts
+        ttf-liberation ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols noto-fonts
 }
 
 copy_file() {
@@ -58,14 +65,25 @@ install_i3() {
 
     local file
     for file in \
-        battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh \
+        battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh volume-block.sh \
         flameshot-wrapper.sh keyboard-layout-block.py lid_handler.sh \
         lock_with_layout.sh notif-hook.sh set_wallpaper.sh start-battery-tracker.sh \
         wallpaper-daemon.sh wallpaper-next.sh wallpaper-picker.sh wallpaper-prev.sh \
         wallpaper-gui.py help_rofi.py help_overlay.py battery-rofi.py \
-        battery-tracker.py notif-center.py notif-panel.py; do
+        battery-tracker.py notif-center.py notif-panel.py lock-image.py; do
         [ -f "$REPO_DIR/$file" ] && copy_file "$REPO_DIR/$file" "$CONFIG_DIR/i3/$file"
     done
+    # pasystray is replaced by the volume pill; hide its XDG autostart entry
+    # (dex --autostart would otherwise start a second tray icon).
+    mkdir -p "$CONFIG_DIR/autostart"
+    printf '[Desktop Entry]\nType=Application\nName=PulseAudio System Tray\nHidden=true\n' \
+        > "$CONFIG_DIR/autostart/pasystray.desktop"
+    # Shared palette/icon helper imported by the Python scripts.
+    copy_data_file "$REPO_DIR/i3theme.py" "$CONFIG_DIR/i3/i3theme.py"
+}
+
+install_icons() {
+    python3 "$REPO_DIR/icons/build-icons.py" "$ICON_SOURCE"
 }
 
 install_optional_configs() {
@@ -89,6 +107,7 @@ $INSTALL_DEPS && install_dependencies
 install_i3
 install_optional_configs
 $INSTALL_WALLPAPERS && install_wallpapers
+[ -n "$ICON_SOURCE" ] && install_icons
 
 echo "Installed i3 setup to $CONFIG_DIR/i3"
 echo "Reload i3 with Super+Shift+c, then press Super+h for the full guide."

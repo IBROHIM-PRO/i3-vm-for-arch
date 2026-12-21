@@ -7,13 +7,13 @@ if [ "${BLOCK_BUTTON:-}" = "1" ]; then
 fi
 
 if ! bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then
-    printf "<span color='#928374'>󰂲 BT off</span>"
+    printf " <span color='#928374'>󰂲 off</span> "
     exit 0
 fi
 
 DEVICE=$(bluetoothctl devices Connected 2>/dev/null | sed -n '1s/^Device [^ ]* //p')
 if [ -n "$DEVICE" ]; then
-    printf "<span color='#83a598'>󰂱 %s</span>" "$DEVICE"
+    printf " <span color='#83a598'>󰂱</span> %s " "$DEVICE"
 else
-    printf "<span color='#83a598'>󰂯 BT</span>"
+    printf " <span color='#83a598'>󰂯</span> <span color='#928374'>on</span> "
 fi

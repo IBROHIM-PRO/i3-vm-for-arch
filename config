@@ -6,27 +6,28 @@
 set $mod Mod4
 
 # ── Fonts ────────────────────────────────────────────────────
-font pango:Liberation Mono 10
+font pango:JetBrainsMono Nerd Font 10
 
-# ── Colors (Gruvbox Dark) ────────────────────────────────────
-set $bg        #282828
-set $bg2       #3c3836
+# ── Colors (Gruvbox Dark, shared with i3theme.py) ─────────────
+set $bg0h      #1d2021
+set $bg0       #282828
+set $bg1       #3c3836
+set $bg2       #504945
 set $fg        #ebdbb2
-set $yellow    #d79921
-set $orange    #fe8019
-set $red       #cc241d
-set $green     #98971a
-set $blue      #458588
+set $fg4       #a89984
 set $gray      #928374
-set $darkgray  #1d2021
-set $urgent    #cc241d
+set $red       #fb4934
+set $yellow    #fabd2f
+set $blue      #83a598
+set $orange    #fe8019
 
 # class                  border   backgr.  text    indicator  child_border
-client.focused           $blue    $blue    $fg     $orange    $blue
-client.focused_inactive  $bg2     $bg2     $gray   $bg2       $bg2
-client.unfocused         $bg      $bg      $gray   $bg        $bg
-client.urgent            $urgent  $urgent  $fg     $urgent    $urgent
-client.background        $darkgray
+client.focused           $blue    $blue    $bg0h   $orange    $blue
+client.focused_inactive  $bg2     $bg1     $fg4    $bg2       $bg2
+client.unfocused         $bg0     $bg0     $gray   $bg0       $bg1
+client.urgent            $red     $red     $bg0h   $red       $red
+client.placeholder       $bg0h    $bg0     $fg     $bg0       $bg0
+client.background        $bg0h
 
 # ── Borders & Gaps ───────────────────────────────────────────
 for_window [class=".*"] border pixel 2
@@ -39,7 +40,8 @@ smart_borders on
 exec --no-startup-id dex --autostart --environment i3
 exec --no-startup-id xss-lock --transfer-sleep-lock -- ~/.config/i3/lock_with_layout.sh
 exec --no-startup-id nm-applet
-exec --no-startup-id pasystray
+# Volume lives in the i3blocks pill (volume-block.sh) on every monitor;
+# pasystray's XDG autostart entry is hidden by install.sh.
 exec --no-startup-id blueman-applet
 exec --no-startup-id dunst
 # Restart Picom cleanly on reload as well, so the visual settings are never
@@ -103,7 +105,8 @@ bindsym $mod+Shift+d     exec --no-startup-id dmenu_run
 bindsym $mod+l           exec --no-startup-id ~/.config/i3/lock_with_layout.sh
 
 # ── Wallpaper controls ────────────────────────────────────────
-bindsym $mod+Shift+w     exec --no-startup-id python3 ~/.config/i3/wallpaper-gui.py
+# The Tk pickers need the `tk` package; without it fall back to the Rofi versions.
+bindsym $mod+Shift+w     exec --no-startup-id sh -c 'python3 -c "import tkinter" 2>/dev/null && exec python3 ~/.config/i3/wallpaper-gui.py || exec ~/.config/i3/wallpaper-picker.sh'
 bindsym $mod+ctrl+Right  exec --no-startup-id ~/.config/i3/wallpaper-next.sh
 bindsym $mod+ctrl+Left   exec --no-startup-id ~/.config/i3/wallpaper-prev.sh
 
@@ -114,7 +117,7 @@ bindsym $mod+h          exec --no-startup-id python3 ~/.config/i3/help_rofi.py
 bindsym $mod+F2         exec --no-startup-id python3 ~/.config/i3/battery-rofi.py
 
 # ── Notification side panel (right edge, toggle) ────────────────
-bindsym $mod+n          exec --no-startup-id python3 ~/.config/i3/notif-panel.py --toggle
+bindsym $mod+n          exec --no-startup-id sh -c 'python3 -c "import tkinter" 2>/dev/null && exec python3 ~/.config/i3/notif-panel.py --toggle || exec python3 ~/.config/i3/notif-center.py'
 bindsym $mod+Shift+n    exec --no-startup-id python3 ~/.config/i3/notif-center.py
 
 # ── Window management ────────────────────────────────────────
@@ -153,11 +156,12 @@ bindsym $mod+Shift+Up    move up
 bindsym $mod+Shift+Right move right
 
 # ── Workspaces ───────────────────────────────────────────────
-set $ws1  "Web"
-set $ws2  "Code"
-set $ws3  "Term"
-set $ws4  "Chat"
-set $ws5  "Files"
+# "N:" keeps the order; the bar hides it (strip_workspace_numbers yes).
+set $ws1  "1:󰖟 Web"
+set $ws2  "2: Code"
+set $ws3  "3: Term"
+set $ws4  "4:󰭹 Chat"
+set $ws5  "5:󰉋 Files"
 set $ws6  "6"
 set $ws7  "7"
 set $ws8  "8"
@@ -239,7 +243,7 @@ for_window [class="^jetbrains-" title="Project Structure"] floating enable, move
 # ── i3 control ───────────────────────────────────────────────
 bindsym $mod+Shift+c reload
 bindsym $mod+Shift+r restart
-bindsym $mod+Shift+e exec "i3-nagbar -t warning -m 'Аз i3 хориҷ шавед?' -B 'Бале, хориҷ' 'i3-msg exit'"
+bindsym $mod+Shift+e exec "i3-nagbar -t warning -f 'pango:JetBrainsMono Nerd Font 10' -m '  Аз i3 хориҷ шавед?' -B '󰍃  Бале, хориҷ' 'i3-msg exit'"
 
 # ── Resize mode ──────────────────────────────────────────────
 mode "resize" {
@@ -269,17 +273,22 @@ bar {
 
     tray_output primary
     
-    font pango:Noto Sans Regular, Symbols Nerd Font 10
+    font pango:JetBrainsMono Nerd Font 10
+    padding 3px 6px 3px 4px
+    workspace_min_width 34
+    strip_workspace_numbers yes
+    separator_symbol " "
 
     colors {
-        background         #1d2021
-        statusline         #d3869b
-        separator          #d3869b
-        focused_workspace  #b16286 #b16286 #ffffff
-        active_workspace   #3c3836 #3c3836 #d3869b
-        inactive_workspace #282828 #282828 #d3869b
-        urgent_workspace   #cc241d #cc241d #ffffff
-        binding_mode       #fe8019 #fe8019 #ffffff
+        background         $bg0h
+        statusline         $fg
+        separator          $bg2
+        #                  border   backgr.  text
+        focused_workspace  $blue    $blue    $bg0h
+        active_workspace   $bg1     $bg1     $fg
+        inactive_workspace $bg0h    $bg0h    $gray
+        urgent_workspace   $red     $red     $bg0h
+        binding_mode       $orange  $orange  $bg0h
     }
 }
 exec --no-startup-id /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1

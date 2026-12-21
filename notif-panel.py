@@ -20,49 +20,72 @@ MUTE_FILE   = DATA_DIR / "muted_apps.json"
 PID_FILE    = DATA_DIR / "panel.pid"
 PANEL_TITLE = "notif-panel-window"
 
-# ── Theme (macOS-inspired dark) ────────────────────────────────────────────────
-BG         = "#1e1e1e"
-SIDEBAR_BG = "#161616"
-CARD_BG    = "#2a2a2a"
-CARD_HOV   = "#333333"
-BORDER     = "#3a3a3a"
-FG         = "#f0f0f0"
-FG2        = "#a0a0a0"
-FG3        = "#606060"
-ACCENT     = "#0a84ff"
-GREEN      = "#30d158"
-ORANGE     = "#ff9f0a"
-RED        = "#ff453a"
-YELLOW     = "#ffd60a"
+# ── Theme (shared Gruvbox palette, see i3theme.py) ─────────────────────────────
+from i3theme import P, font, icon as icon_path
 
-PANEL_W    = 400
+BG         = P["bg0h"]
+SIDEBAR_BG = P["bg0h"]
+CARD_BG    = P["bg0"]
+CARD_HOV   = P["bg1"]
+BORDER     = P["bg1"]
+FG         = P["fg"]
+FG2        = P["fg4"]
+FG3        = P["gray"]
+ACCENT     = P["blue"]
+GREEN      = P["green"]
+ORANGE     = P["orange"]
+RED        = P["red"]
+YELLOW     = P["yellow"]
+
+PANEL_W    = 420
 BAR_H      = 30
 
-FONT_ICON  = ("Hack Nerd Font", 13)
-FONT_HEAD  = ("Hack Nerd Font", 15, "bold")
-FONT_B     = ("Hack Nerd Font", 11, "bold")
-FONT_SM    = ("Hack Nerd Font", 10)
-FONT_XS    = ("Hack Nerd Font",  9)
+URGENCY_COLOR = {"low": FG2, "normal": FG, "critical": RED}
 
-URGENCY_COLOR = {"low": FG3, "normal": FG, "critical": RED}
+# App name fragment → icon key in ~/.local/share/i3-icons
+APP_ICON_KEYS = (
+    ("telegram", "send"), ("chrome", "globe"), ("chromium", "globe"),
+    ("firefox", "globe"), ("whatsapp", "chat"), ("discord", "chat"),
+    ("slack", "chat"), ("mail", "envelope"), ("thunderbird", "envelope"),
+    ("flameshot", "camera"), ("wallpaper", "images"), ("battery", "battery-good"),
+    ("volume", "volume"), ("pasystray", "volume"), ("network", "wifi"),
+    ("bluetooth", "bluetooth"), ("blueman", "bluetooth"), ("code", "code"),
+    ("jetbrains", "code"), ("bruno", "code"),
+)
 
 APP_ICONS = {
-    "telegram": "",  "telegram-desktop": "",
-    "discord": "",   "firefox": "",
-    "chrome": "",    "chromium": "",
-    "spotify": "",   "vlc": "󰕼",
-    "volume": "",    "brightness": "󰃠",
-    "network": "",   "battery": "",
-    "dunst": "",     "flameshot": "󰉏",
-    "code": "󰨞",     "jetbrains": "",
+    "telegram": "\uf2c6", "discord": "\uf392", "chrome": "\uf268",
+    "firefox": "\uf269", "spotify": "\uf1bc", "volume": "\uf028",
+    "network": "\uf1eb", "battery": "\uf240", "flameshot": "\U000f024f",
+    "code": "\U000f0a1e", "jetbrains": "\ue7b5",
 }
+
+_IMAGES = {}
+
+
+def tk_icon(key, size=24):
+    """PhotoImage for an icon key (cached), or None when icons are not built."""
+    path = icon_path(key, size)
+    if not path:
+        return None
+    if (path, size) not in _IMAGES:
+        try:
+            _IMAGES[(path, size)] = tk.PhotoImage(file=path)
+        except tk.TclError:
+            return None
+    return _IMAGES[(path, size)]
+
+
+def app_icon_key(app_name):
+    lo = app_name.lower()
+    return next((key for name, key in APP_ICON_KEYS if name in lo), "bell")
 
 def get_icon(app_name):
     lo = app_name.lower()
     for k, v in APP_ICONS.items():
         if k in lo:
             return v
-    return ""
+    return "\uf0f3"
 
 # ── Data helpers ───────────────────────────────────────────────────────────────
 def load_history():
@@ -230,6 +253,12 @@ def focus_notification_source(app_name):
 class NotifPanel:
     def __init__(self):
         self.root = tk.Tk()
+        global FONT_ICON, FONT_HEAD, FONT_B, FONT_SM, FONT_XS
+        FONT_ICON = font(13)
+        FONT_HEAD = font(15, "bold")
+        FONT_B    = font(11, "bold")
+        FONT_SM   = font(10)
+        FONT_XS   = font(9)
         self.root.title(PANEL_TITLE)
         self.root.configure(bg=BG)
         # overrideredirect=False — i3 manages focus → _NET_ACTIVE_WINDOW works
@@ -321,36 +350,42 @@ class NotifPanel:
         except Exception:
             pass
 
-    def _mk_icon_btn(self, parent, icon, fg_n, fg_h, cmd, bg=None):
+    def _mk_icon_btn(self, parent, icon, fg_n, fg_h, cmd, bg=None, key=None):
+        """Round-ish icon button: PNG icon when available, glyph otherwise."""
         b = bg or SIDEBAR_BG
-        lbl = tk.Label(parent, text=icon, font=FONT_ICON,
-                       bg=b, fg=fg_n, cursor="hand2", padx=6, pady=4)
+        img = tk_icon(key, 20) if key else None
+        lbl = tk.Label(parent, text="" if img else icon, image=img or "",
+                       font=FONT_ICON, bg=b, fg=fg_n, cursor="hand2",
+                       padx=7, pady=6, bd=0)
         lbl.bind("<Button-1>", lambda e: cmd())
-        lbl.bind("<Enter>",    lambda e: lbl.configure(fg=fg_h))
-        lbl.bind("<Leave>",    lambda e: lbl.configure(fg=fg_n))
+        lbl.bind("<Enter>",    lambda e: lbl.configure(fg=fg_h, bg=CARD_HOV))
+        lbl.bind("<Leave>",    lambda e: lbl.configure(fg=fg_n, bg=b))
         return lbl
 
     def _build_ui(self):
         # ── Header
-        hdr = tk.Frame(self.root, bg=SIDEBAR_BG, height=56)
+        hdr = tk.Frame(self.root, bg=SIDEBAR_BG, height=64)
         hdr.pack(fill="x", side="top")
         hdr.pack_propagate(False)
 
-        tk.Label(hdr, text="Notifications", font=FONT_HEAD,
+        logo = tk_icon("bell-ring", 32)
+        if logo:
+            tk.Label(hdr, image=logo, bg=SIDEBAR_BG).pack(side="left", padx=(18, 0))
+        tk.Label(hdr, text="Огоҳиҳо", font=FONT_HEAD,
                  bg=SIDEBAR_BG, fg=FG, anchor="w").pack(
-            side="left", padx=20, pady=16)
+            side="left", padx=12, pady=16)
 
         btn_f = tk.Frame(hdr, bg=SIDEBAR_BG)
         btn_f.pack(side="right", padx=12)
-        self._mk_icon_btn(btn_f, "󰩺", FG3, RED,   self._clear_all).pack(side="right", padx=4)
-        self._mk_icon_btn(btn_f, "󰑐", FG3, ACCENT, self._reload).pack(side="right", padx=4)
+        self._mk_icon_btn(btn_f, "󰩺", FG3, RED,   self._clear_all, key="trash").pack(side="right", padx=2)
+        self._mk_icon_btn(btn_f, "󰑐", FG3, ACCENT, self._reload, key="refresh").pack(side="right", padx=2)
         # global mute toggle
         self.mute_btn = self._mk_icon_btn(
-            btn_f, "󰖀", FG3, ORANGE, self._toggle_mute_all)
+            btn_f, "󰖀", FG3, ORANGE, self._toggle_mute_all, key="volume")
         self.mute_btn.pack(side="right", padx=4)
 
         # separator
-        tk.Frame(self.root, bg=BORDER, height=1).pack(fill="x")
+        tk.Frame(self.root, bg=ACCENT, height=2).pack(fill="x")
 
         # (mute_frame kept as empty placeholder — no per-app bar)
         self.mute_frame = tk.Frame(self.root, bg=BG)
@@ -387,10 +422,13 @@ class NotifPanel:
         self.muted   = load_muted()
         # update global mute button icon
         try:
-            if self._is_all_muted():
-                self.mute_btn.configure(text="󰝟", fg=ORANGE)
+            muted = self._is_all_muted()
+            img = tk_icon("volume-mute" if muted else "volume", 20)
+            if img:
+                self.mute_btn.configure(image=img)
             else:
-                self.mute_btn.configure(text="󰖀", fg=FG3)
+                self.mute_btn.configure(text="󰝟" if muted else "󰖀",
+                                        fg=ORANGE if muted else FG3)
         except Exception:
             pass
         self._render_list()
@@ -416,10 +454,16 @@ class NotifPanel:
         if not self.history:
             empty = tk.Frame(self.list_frame, bg=BG)
             empty.pack(fill="both", expand=True, pady=80)
-            tk.Label(empty, text="", font=("Hack Nerd Font", 40),
-                     bg=BG, fg=BORDER).pack()
-            tk.Label(empty, text="No notifications", font=FONT_B,
-                     bg=BG, fg=FG3).pack(pady=8)
+            img = tk_icon("bell-check", 96)
+            if img:
+                tk.Label(empty, image=img, bg=BG).pack()
+            else:
+                tk.Label(empty, text="\uf0f3", font=font(40),
+                         bg=BG, fg=BORDER).pack()
+            tk.Label(empty, text="Огоҳӣ нест", font=FONT_B,
+                     bg=BG, fg=FG2).pack(pady=(12, 2))
+            tk.Label(empty, text="Ҳама чиз тоза аст", font=FONT_XS,
+                     bg=BG, fg=FG3).pack()
             return
 
         groups: dict = {}
@@ -431,17 +475,19 @@ class NotifPanel:
             self._render_group(app, notifs)
 
     def _render_group(self, app, notifs):
-        icon = get_icon(app)
-
         ghdr = tk.Frame(self.list_frame, bg=BG)
-        ghdr.pack(fill="x", padx=14, pady=(14, 4))
+        ghdr.pack(fill="x", padx=14, pady=(16, 6))
 
-        tk.Label(ghdr, text=icon, font=FONT_ICON,
-                 bg=BG, fg=ACCENT).pack(side="left")
-        tk.Label(ghdr, text=f"  {app.capitalize()}", font=FONT_B,
+        img = tk_icon(app_icon_key(app), 24)
+        if img:
+            tk.Label(ghdr, image=img, bg=BG).pack(side="left")
+        else:
+            tk.Label(ghdr, text=get_icon(app), font=FONT_ICON,
+                     bg=BG, fg=ACCENT).pack(side="left")
+        tk.Label(ghdr, text=f"  {app.upper()}", font=FONT_B,
                  bg=BG, fg=FG2).pack(side="left")
-        tk.Label(ghdr, text=f"  {len(notifs)}", font=FONT_XS,
-                 bg=BG, fg=FG3).pack(side="left")
+        tk.Label(ghdr, text=f" {len(notifs)} ", font=FONT_XS,
+                 bg=CARD_HOV, fg=FG).pack(side="left", padx=8)
 
         clr = tk.Label(ghdr, text="Clear", font=FONT_XS,
                        bg=BG, fg=FG3, cursor="hand2")
@@ -460,22 +506,20 @@ class NotifPanel:
         urgency = notif.get("urgency", "normal")
         ts      = notif.get("received_at", "")
 
-        urg_col    = URGENCY_COLOR.get(urgency, FG)
-        stripe_col = (RED    if urgency == "critical" else
-                      ORANGE if urgency == "normal"   else CARD_BG)
+        urg_col    = URGENCY_COLOR.get(urgency.lower(), FG)
+        stripe_col = (RED    if urgency.lower() == "critical" else
+                      ACCENT if urgency.lower() == "normal"   else BORDER)
 
         wrap = tk.Frame(self.list_frame, bg=BG)
-        wrap.pack(fill="x", padx=12, pady=2)
+        wrap.pack(fill="x", padx=12, pady=3)
 
-        card = tk.Frame(wrap, bg=CARD_BG,
-                        highlightbackground=BORDER,
-                        highlightthickness=1)
+        card = tk.Frame(wrap, bg=CARD_BG, highlightthickness=0)
         card.pack(fill="x")
 
         tk.Frame(card, bg=stripe_col, width=3).pack(side="left", fill="y")
 
         inner = tk.Frame(card, bg=CARD_BG)
-        inner.pack(side="left", fill="both", expand=True, padx=12, pady=10)
+        inner.pack(side="left", fill="both", expand=True, padx=14, pady=12)
 
         # top row: time  (actions shown on hover)
         top = tk.Frame(inner, bg=CARD_BG)

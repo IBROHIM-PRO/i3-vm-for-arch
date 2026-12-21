@@ -1,37 +1,96 @@
-/* Gruvbox Dark Rofi theme */
+/* Gruvbox Dark Rofi theme — shared look with i3theme.py */
 configuration {
     modi: "drun,run,window";
     show-icons: true;
-    icon-theme: "Adwaita";
+    icon-theme: "Papirus-Dark,Adwaita";
     drun-display-format: "{name}";
-    display-drun: " Apps";
-    display-run: " Run";
-    display-window: " Windows";
+    display-drun: "󰀻  Apps";
+    display-run: "  Run";
+    display-window: "  Windows";
     terminal: "alacritty";
     ssh-client: "ssh";
     ssh-command: "{terminal} -e {ssh-client} {host}";
-    font: "Liberation Mono 12";
+    font: "JetBrainsMono Nerd Font 11";
     kb-cancel: "Escape,Super+d";
+    hover-select: true;
+    me-select-entry: "";
+    me-accept-entry: "MousePrimary";
 }
 
 * {
-    bg0: #1d2021; bg1: #282828; bg2: #3c3836;
-    fg0: #ebdbb2; yellow: #d79921; blue: #458588; red: #cc241d; gray: #928374;
-    background-color: @bg0; border-color: @blue; text-color: @fg0;
-    separatorcolor: @bg2; scrollbar-handle-color: @bg2;
+    bg0: #1d2021; bg1: #282828; bg2: #3c3836; bg3: #504945;
+    fg0: #ebdbb2; fg4: #a89984; gray: #928374;
+    yellow: #fabd2f; blue: #83a598; aqua: #8ec07c; red: #fb4934; orange: #fe8019;
+    background-color: transparent;
+    text-color: @fg0;
 }
-window { background-color: @bg0; border: 2px; border-color: @blue; border-radius: 10px; width: 600px; location: center; anchor: center; }
-mainbox { background-color: transparent; }
-inputbar { background-color: @bg1; border: 0 0 2px 0; border-color: @blue; border-radius: 10px 10px 0 0; padding: 10px 14px; spacing: 8px; children: [ prompt, textbox-prompt-colon, entry ]; }
-prompt { text-color: @yellow; }
-textbox-prompt-colon { text-color: @gray; str: ":"; margin: 0 4px 0 0; }
-entry { placeholder: "Type to search..."; placeholder-color: @gray; }
-listview { padding: 6px 0; columns: 1; lines: 8; scrollbar: false; spacing: 2px; }
-element { border-radius: 6px; padding: 8px 14px; spacing: 8px; orientation: horizontal; children: [ element-icon, element-text ]; }
-element-icon { size: 24px; }
-element normal.urgent { background-color: @red; }
-element normal.active { background-color: @bg2; }
-element selected.normal, element selected.active { background-color: @blue; }
-mode-switcher { background-color: @bg1; border: 2px 0 0; border-color: @bg2; padding: 6px 0; }
-button { text-color: @gray; padding: 6px 14px; border-radius: 4px; }
+
+window {
+    width: 640px;
+    location: center;
+    anchor: center;
+    background-color: @bg0;
+    border: 2px;
+    border-color: @blue;
+    border-radius: 14px;
+}
+
+mainbox {
+    padding: 14px;
+    spacing: 12px;
+    children: [ inputbar, message, listview, mode-switcher ];
+}
+
+inputbar {
+    background-color: @bg1;
+    border-radius: 10px;
+    padding: 10px 14px;
+    spacing: 10px;
+    children: [ prompt, entry ];
+}
+prompt { text-color: @blue; }
+entry { placeholder: "Search…"; placeholder-color: @gray; cursor: text; }
+
+message { background-color: @bg1; border-radius: 10px; padding: 8px 12px; }
+textbox { text-color: @fg4; }
+
+listview {
+    columns: 1;
+    lines: 8;
+    spacing: 4px;
+    fixed-height: true;
+    scrollbar: false;
+}
+
+element {
+    padding: 8px 12px;
+    spacing: 12px;
+    border-radius: 10px;
+    orientation: horizontal;
+    children: [ element-icon, element-text ];
+    cursor: pointer;
+}
+element-icon { size: 28px; vertical-align: 0.5; cursor: inherit; }
+element-text { vertical-align: 0.5; cursor: inherit; highlight: bold #fabd2f; }
+
+element normal.normal, element alternate.normal { background-color: transparent; text-color: @fg0; }
+element normal.urgent, element alternate.urgent { text-color: @red; }
+element normal.active, element alternate.active { text-color: @aqua; }
+element selected.normal {
+    background-color: @bg2;
+    text-color: @fg0;
+    border: 0 0 0 3px;
+    border-color: @blue;
+}
+element selected.urgent { background-color: @red; text-color: @bg0; }
+element selected.active { background-color: @bg2; text-color: @aqua; }
+
+mode-switcher { spacing: 8px; }
+button {
+    padding: 8px;
+    border-radius: 10px;
+    background-color: @bg1;
+    text-color: @gray;
+    cursor: pointer;
+}
 button selected { background-color: @bg2; text-color: @yellow; }

@@ -16,6 +16,8 @@ import sys
 import time
 from datetime import datetime, timezone
 
+from i3theme import P, rofi_icon, rofi_theme
+
 DATA_DIR = os.path.expanduser("~/.local/share/notif-center")
 DATA_FILE = os.path.join(DATA_DIR, "history.json")
 MUTE_FILE = os.path.join(DATA_DIR, "muted_apps.json")
@@ -217,6 +219,21 @@ def esc(s):
     return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+APP_ICON_KEYS = (
+    ("telegram", "send"), ("chrome", "globe"), ("chromium", "globe"),
+    ("firefox", "globe"), ("whatsapp", "chat"), ("discord", "chat"),
+    ("slack", "chat"), ("mail", "envelope"), ("thunderbird", "envelope"),
+    ("flameshot", "camera"), ("wallpaper", "images"), ("battery", "battery-good"),
+    ("volume", "volume"), ("network", "wifi"), ("bluetooth", "bluetooth"),
+    ("code", "code"), ("jetbrains", "code"), ("bruno", "code"),
+)
+
+
+def app_icon_key(app):
+    lo = app.lower()
+    return next((key for name, key in APP_ICON_KEYS if name in lo), "bell")
+
+
 def render_entry(n, idx, muted, max_show):
     app = n.get("app", "Unknown")
     # Keep every entry exactly three lines tall (rofi -eh 3).
@@ -226,8 +243,8 @@ def render_entry(n, idx, muted, max_show):
 
     is_muted = app.lower() in muted
 
-    mute_icon = "󰝟" if is_muted else "󰕾"
-    mute_color = "#fb4934" if is_muted else "#83a598"
+    mute_s = (f"  <span foreground='{P['red']}' size='small'>󰝟 muted</span>"
+              if is_muted else "")
 
     try:
         dt = datetime.fromisoformat(received)
@@ -237,19 +254,18 @@ def render_entry(n, idx, muted, max_show):
     except Exception:
         time_str = ""
 
-    app_colored = f"<span foreground='#83a598' font_weight='bold'>{esc(app)}</span>"
-    mute_s = f"<span foreground='{mute_color}'>{mute_icon}</span>"
-    time_s = f"<span foreground='#504945' size='small'>{esc(time_str)}</span>"
-    summary_s = f"<span foreground='#ebdbb2' font_weight='bold'>{esc(summary)}</span>"
-    body_s = f"<span foreground='#a89984' size='small'>{esc(body[:80])}</span>"
+    app_s = f"<span foreground='{P['blue']}' size='small'><b>{esc(app.upper())}</b></span>"
+    time_s = f"<span foreground='{P['gray']}' size='small'>  ·  {esc(time_str)}</span>"
+    summary_s = f"<span foreground='{P['fg']}'><b>{esc(summary[:90])}</b></span>"
+    body_s = f"<span foreground='{P['fg4']}' size='small'>{esc(body[:110])}</span>"
 
-    line = f"{mute_s} {app_colored}  {time_s}\n  {summary_s}\n  {body_s}"
-    return line
+    return f"{app_s}{time_s}{mute_s}\n{summary_s}\n{body_s}" + rofi_icon(app_icon_key(app))
 
 
 def show_rofi(history, muted):
     if not history:
-        items = ["<span foreground='#504945'>Паёмҳо нест</span>"]
+        items = [f"<span foreground='{P['gray']}'><b>Паёмҳо нест</b></span>\n"
+                 f"<span foreground='{P['bg3']}' size='small'>Ҳама чиз тоза аст</span>\n" + rofi_icon("bell-check")]
         entries_meta = [None]
     else:
         # Show newest first, max MAX_VISIBLE
@@ -261,10 +277,9 @@ def show_rofi(history, muted):
             entries_meta.append(n)
 
         # Separator + actions
-        items.append("<span foreground='#504945'>──────────────────────────────────────</span>")
-        entries_meta.append({"_action": "sep"})
-
-        items.append("<span foreground='#fb4934' font_weight='bold'>󰆴  Ҳамаро тоза кунед (Clear All)</span>")
+        items.append(f"<span foreground='{P['red']}'><b>Ҳамаро тоза кунед</b></span>\n"
+                     f"<span foreground='{P['gray']}' size='small'>Clear all · {len(history)} огоҳӣ</span>\n"
+                     + rofi_icon("trash"))
         entries_meta.append({"_action": "clear_all"})
 
     # Entries span three lines, so separate rows with RS (0x1e) instead of a
@@ -279,17 +294,9 @@ def show_rofi(history, muted):
         "-me-select-entry", "",
         "-me-accept-entry", "MousePrimary",
         "-format", "i",
-        "-theme-str", (
-            "window { width: 48%; border-radius: 12px; border: 2px; "
-            "border-color: #458588; background-color: #1d2021; padding: 10px; }"
-        ),
-        "-theme-str", "inputbar { enabled: false; }",
-        "-theme-str", "listview { columns: 1; lines: 15; spacing: 4px; border: 0px; }",
-        "-theme-str", "element { padding: 8px 12px; border-radius: 8px; }",
-        "-theme-str", "element normal normal { background-color: transparent; text-color: #ebdbb2; }",
-        "-theme-str", "element alternate normal { background-color: rgba(255,255,255,0.02); text-color: #ebdbb2; }",
-        "-theme-str", "element selected normal { background-color: #282828; border: 1px; border-color: #458588; }",
-        "-font", "Hack Nerd Font 12",
+        "-no-custom",
+    ] + rofi_theme(width="44%", lines=6, icon_size="2.4em", inputbar=False) + [
+        "-font", "JetBrainsMono Nerd Font 11",
     ]
 
     result = subprocess.run(rofi_cmd, input=text, text=True, capture_output=True)
@@ -325,10 +332,12 @@ def handle_selection(sel_index_str, entries_meta, history, muted):
     notif_id = meta.get("id", "")
 
     # Show action sub-menu
+    is_muted = app.lower() in muted
     sub_items = [
-        f"<span foreground='#b8bb26'>󰏬  Ба барнома гузар: {esc(app)}</span>",
-        f"<span foreground='#83a598'>{'󰝟  Садоро фаъол кун' if app.lower() in muted else '󰕾  Садоро хомӯш кун'}: {esc(app)}</span>",
-        f"<span foreground='#fb4934'>󰆴  Ин паёмро нест кун</span>",
+        f"<b>Ба барнома гузар</b>  <span foreground='{P['gray']}'>{esc(app)}</span>" + rofi_icon("cursor"),
+        f"<b>{'Садоро фаъол кун' if is_muted else 'Садоро хомӯш кун'}</b>  <span foreground='{P['gray']}'>{esc(app)}</span>"
+        + rofi_icon("volume" if is_muted else "volume-mute"),
+        f"<span foreground='{P['red']}'><b>Ин паёмро нест кун</b></span>" + rofi_icon("trash"),
     ]
     sub_text = "\n".join(sub_items)
 
@@ -338,16 +347,9 @@ def handle_selection(sel_index_str, entries_meta, history, muted):
         "-format", "i",
         "-me-select-entry", "",
         "-me-accept-entry", "MousePrimary",
-        "-theme-str", (
-            "window { width: 35%; border-radius: 12px; border: 2px; "
-            "border-color: #458588; background-color: #1d2021; padding: 10px; }"
-        ),
-        "-theme-str", "inputbar { enabled: false; }",
-        "-theme-str", "listview { columns: 1; lines: 4; spacing: 4px; border: 0px; }",
-        "-theme-str", "element { padding: 10px 14px; border-radius: 8px; }",
-        "-theme-str", "element normal normal { background-color: transparent; text-color: #ebdbb2; }",
-        "-theme-str", "element selected normal { background-color: #282828; border: 1px; border-color: #458588; }",
-        "-font", "Hack Nerd Font 13",
+        "-no-custom",
+    ] + rofi_theme(width="30%", lines=3, icon_size="1.8em", inputbar=False) + [
+        "-font", "JetBrainsMono Nerd Font 11",
     ]
 
     sub_result = subprocess.run(sub_cmd, input=sub_text, text=True, capture_output=True)

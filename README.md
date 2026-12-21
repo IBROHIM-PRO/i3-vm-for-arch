@@ -12,13 +12,36 @@ cd i3-vm-for-arch
 ./install.sh --deps --wallpapers
 ```
 
-`--deps` installs the Arch Linux dependencies. `--wallpapers` is optional and
+`--deps` installs the Arch Linux dependencies (including `tk`, needed by the
+notification panel and the wallpaper picker; without it `Super+n` and
+`Super+Shift+w` fall back to Rofi versions). `--wallpapers` is optional and
 clones [Wallpaper-Bank](https://github.com/JaKooLit/Wallpaper-Bank) into
 `~/Wallpaper-Bank`; it is kept separate because the image collection is large.
 Without those flags, `./install.sh` only installs the configuration files.
 
 Reload i3 with `Super+Shift+c`. Press `Super+h` for the complete interactive
 shortcut guide.
+
+## Icons
+
+The Rofi modals, notification panel, wallpaper picker, Dunst and the lock
+screen use a recoloured set of the **Zappicon** duotone icons. The pack is a
+commercial asset, so it is not stored in this repository: build the icons from
+your own copy (its `SVG` folder or `SVG.zip`):
+
+```bash
+./install.sh --icons ~/path/to/Zappicon/SVG.zip
+```
+
+`icons/manifest.tsv` lists which icon is used for what and in which Gruvbox
+colour; the result goes to `~/.local/share/i3-icons`. Everything still works
+without it, using Nerd Font glyphs.
+
+## Design
+
+One Gruvbox Dark palette and JetBrainsMono Nerd Font everywhere: i3 borders and
+bar, i3blocks "pills", Rofi, Dunst, Alacritty, the Tk panels (`i3theme.py`) and
+a lock screen that shows the blurred current wallpaper with a lock card.
 
 ## What is included
 
@@ -50,6 +73,9 @@ different. The notification panel is positioned for the same layout.
 | `Super+Shift+n` | Notification history in Rofi |
 | Click notification card | Focus its application/workspace |
 | `Alt+Shift` | US / RU / TJ keyboard layout |
+| Click / scroll volume | Pavucontrol / ±5% (right click: mute) |
+| `Super+l` | Lock screen |
 
-The system tray itself belongs to the primary i3bar by design. Bluetooth and
-keyboard state are i3blocks entries, so they are visible on both displays.
+The system tray itself belongs to the primary i3bar by design. Volume,
+Bluetooth and keyboard state are i3blocks entries, so they are visible on both
+displays (pasystray is not used; `install.sh` hides its autostart entry).

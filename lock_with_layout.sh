@@ -13,4 +13,12 @@ trap restore_layout EXIT
 pgrep -x i3lock >/dev/null && exit 0
 
 setxkbmap -layout us
-i3lock -n --color 1d2021
+
+# Blurred wallpaper + lock card (lock-image.py); plain colour as a fallback.
+IMAGE="${XDG_RUNTIME_DIR:-/tmp}/i3lock-$(id -u).png"
+if timeout 3 python3 "$HOME/.config/i3/lock-image.py" "$IMAGE" 2>/dev/null; then
+    i3lock -n --color 1d2021 --image "$IMAGE"
+else
+    i3lock -n --color 1d2021
+fi
+rm -f "$IMAGE"
