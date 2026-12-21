@@ -210,7 +210,7 @@ install_i3() {
 
     local file
     for file in \
-        battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh volume-block.sh translate.sh translate-readline.bash touchpad.sh gestures.py \
+        battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh volume-block.sh translate.sh translate-readline.bash touchpad.sh gestures.py power-timer.sh \
         flameshot-wrapper.sh keyboard-layout-block.py lid_handler.sh \
         lock_with_layout.sh notif-hook.sh set_wallpaper.sh start-battery-tracker.sh \
         wallpaper-daemon.sh wallpaper-next.sh wallpaper-picker.sh wallpaper-prev.sh \

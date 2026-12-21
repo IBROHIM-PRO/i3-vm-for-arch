@@ -88,6 +88,14 @@ interval=1
 color=#ebdbb2
 border=#b8bb26
 
+# Shutdown timer: click = menu, right click = cancel, scroll = ±5 min.
+[powertimer]
+command=$HOME/.config/i3/power-timer.sh status
+interval=1
+signal=12
+color=#ebdbb2
+border=#fb4934
+
 [tail]
 full_text=
 background=#1d2021

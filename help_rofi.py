@@ -46,6 +46,7 @@ HELP_ITEMS = [
 
     ("bell", None, "Панелҳо ва система"),
     ("battery-good", "Super+F2", "Омори батарея"),
+    ("power", "Super+F4", "Таймери хомӯш / reboot / хоб (90 · 1h30 · 23:30)"),
     ("bell", "Super+n", "Панели огоҳиҳо"),
     ("chat", "Super+Shift+n", "Таърихи огоҳиҳо (Rofi)"),
     ("lock", "Super+l", "Қуфли экран"),
@@ -101,6 +102,8 @@ HELP_ITEMS = [
     ("battery-good", "Click battery", "Омори батарея"),
     ("bluetooth", "Click Bluetooth", "Blueman manager"),
     ("globe", "Click 󰗊 EN", "Забони тарҷумаро иваз кун"),
+    ("power", "Click 󰔛 / right / scroll", "Таймер: меню / бекор / ±5 дақ"),
+    ("gear", "Middle click 󰔛", "Танзимоти таймер (огоҳӣ, амал, пӯшидани барномаҳо)"),
     ("keyboard", "󰌌 US / RU / TJ", "Layout-и фаъол"),
 ]
 

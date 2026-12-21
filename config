@@ -142,6 +142,12 @@ bindsym $mod+h          exec --no-startup-id python3 ~/.config/i3/help_rofi.py
 # ── Battery stats modal ─────────────────────────────────────────
 bindsym $mod+F2         exec --no-startup-id python3 ~/.config/i3/battery-rofi.py
 
+# ── Shutdown timer (also the 󰔛 pill in the bar) ───────────────
+# Poweroff / reboot / sleep after a time or at a clock time; works while the
+# screen is locked, and windows are closed properly before the shutdown.
+# Settings: "󰒓 Танзимот" in its menu, or a middle click on the pill.
+bindsym $mod+F4         exec --no-startup-id ~/.config/i3/power-timer.sh pick
+
 # ── Notification side panel (right edge, toggle) ────────────────
 bindsym $mod+n          exec --no-startup-id sh -c 'python3 -c "import tkinter" 2>/dev/null && exec python3 ~/.config/i3/notif-panel.py --toggle || exec python3 ~/.config/i3/notif-center.py'
 bindsym $mod+Shift+n    exec --no-startup-id python3 ~/.config/i3/notif-center.py

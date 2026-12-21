@@ -85,6 +85,31 @@ translated in place (open a new terminal after installing).
 It uses `translate-shell`, `xclip` and `xdotool`; `./install.sh` installs them
 when they are missing. Translation needs an internet connection.
 
+## Shutdown timer
+
+`Super+F4`, or a click on the `󰔛` pill at the right end of the bar, opens a
+menu: 15 min … 3 h, or type `90` (minutes), `1h30`, `2 соат` or a clock time
+such as `23:30`; then choose poweroff, reboot or sleep. The pill then counts
+down (orange in the last 10 minutes, red in the last one). Right click
+cancels, scrolling moves the time by ±5 minutes. A `shutdown +30` typed in a
+terminal is shown and cancelled the same way.
+
+**Settings** (`󰒓 Танзимот` at the bottom of the menu, a middle click on the
+pill, or a right click while no timer is set): the default action (first in
+the list, so Enter picks it), the notice before the time (1, 2, 5, 10 minutes
+or none), whether windows are closed before a poweroff / reboot, and how long
+they get to close (10–60 s). They are kept in `~/.config/i3/power-timer.conf`.
+
+The timers are systemd `--user` units, so they run while the screen is locked.
+A minute before (see settings), a notification offers *cancel* or *+10 min*.
+At the time, before a poweroff or reboot, every window is asked to close (like
+pressing ×), so browsers, editors and Telegram save and quit; whatever is
+still open after 20 seconds (a "save changes?" dialog) is ended by the
+shutdown. If the laptop
+was asleep at that time, the timer is dropped instead of turning it off right
+after it wakes up. Close the lid only with an external monitor attached:
+otherwise the laptop sleeps and the timer waits for it.
+
 ## Touchpad
 
 `./install.sh` installs `xorg-xinput`, `libinput-tools` and `touchegg` on a
