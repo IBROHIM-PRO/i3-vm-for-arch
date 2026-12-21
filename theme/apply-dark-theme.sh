@@ -9,7 +9,9 @@ CONFIG_DIR=${XDG_CONFIG_HOME:-"$HOME/.config"}
 mkdir -p "$CONFIG_DIR/gtk-3.0" "$CONFIG_DIR/gtk-4.0"
 cat > "$CONFIG_DIR/gtk-3.0/settings.ini" <<'INI'
 [Settings]
-gtk-theme-name=Adwaita-dark
+# "Adwaita-dark" no longer exists in GTK 3.24.5x (it silently falls back to
+# light Adwaita); the dark variant is selected with prefer-dark instead.
+gtk-theme-name=Adwaita
 gtk-application-prefer-dark-theme=1
 gtk-icon-theme-name=Adwaita
 gtk-cursor-theme-name=Adwaita
@@ -21,6 +23,8 @@ gtk-xft-rgba=rgb
 INI
 cat > "$CONFIG_DIR/gtk-4.0/settings.ini" <<'INI'
 [Settings]
+# GTK >= 4.20 uses gtk-interface-color-scheme; prefer-dark is for older GTK 4.
+gtk-interface-color-scheme=dark
 gtk-application-prefer-dark-theme=1
 gtk-icon-theme-name=Adwaita
 gtk-cursor-theme-name=Adwaita
@@ -30,20 +34,17 @@ INI
 # GTK 4 / libadwaita and the xdg-desktop-portal colour scheme (Chrome, Electron).
 if command -v gsettings >/dev/null; then
     gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' || true
-    gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' || true
+    gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' || true
 fi
 
 # Qt 5/6 apps take their palette from the GTK theme. ~/.xprofile is read by
 # LightDM at login, so this applies from the next login on.
-# GTK 4 apps such as Pavucontrol ignore gtk-theme-name on X11, so GTK_THEME
-# forces the dark Adwaita variant for GTK 3 and 4 alike. The last line passes
-# both variables to D-Bus/systemd-activated apps as well.
+# The second line also passes it to D-Bus/systemd-activated apps.
 XPROFILE="$HOME/.xprofile"
 touch "$XPROFILE"
 for LINE in 'export QT_QPA_PLATFORMTHEME=gtk3' \
-            'export GTK_THEME=Adwaita:dark' \
-            'dbus-update-activation-environment --systemd GTK_THEME QT_QPA_PLATFORMTHEME 2>/dev/null || true'; do
+            'dbus-update-activation-environment --systemd QT_QPA_PLATFORMTHEME 2>/dev/null || true'; do
     grep -qxF "$LINE" "$XPROFILE" || printf '%s\n' "$LINE" >> "$XPROFILE"
 done
 
-echo "Dark theme applied; apps started after the next login are all dark."
+echo "Dark theme applied: GTK apps opened from now on are dark; Qt apps after the next login."

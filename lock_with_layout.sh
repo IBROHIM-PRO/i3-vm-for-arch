@@ -14,11 +14,12 @@ pgrep -x i3lock >/dev/null && exit 0
 
 setxkbmap -layout us
 
-# Blurred wallpaper + lock card (lock-image.py); plain colour as a fallback.
+# Only the current wallpaper (lock-image.py), no text; -u hides the typing
+# indicator ring so nothing is drawn on top. Plain colour as a fallback.
 IMAGE="${XDG_RUNTIME_DIR:-/tmp}/i3lock-$(id -u).png"
 if timeout 3 python3 "$HOME/.config/i3/lock-image.py" "$IMAGE" 2>/dev/null; then
-    i3lock -n --color 1d2021 --image "$IMAGE"
+    i3lock -n -u --color 1d2021 --image "$IMAGE"
 else
-    i3lock -n --color 1d2021
+    i3lock -n -u --color 1d2021
 fi
 rm -f "$IMAGE"
