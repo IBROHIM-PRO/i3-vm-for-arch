@@ -12,14 +12,16 @@ cd i3-vm-for-arch
 ./install.sh --deps
 ```
 
-`--deps` installs the Arch Linux dependencies (including `tk`, needed by the
+The installer first asks for its language: Тоҷикӣ, Русский or English
+(`--lang tj|ru|en` skips the question). `--deps` installs the Arch Linux dependencies (including `tk`, needed by the
 notification panel and the wallpaper picker; without it `Super+n` and
 `Super+Shift+w` fall back to Rofi versions). The installer then asks whether to download
 [Wallpaper-Bank](https://github.com/JaKooLit/Wallpaper-Bank) (~1.1 GB) into
 `~/Wallpaper-Bank`. Answer `n` to use only the three wallpapers bundled in
 `wallpapers/` (original artwork made by `wallpapers/generate.py`); they are
 always installed to `~/.local/share/i3-wallpapers`. Use `--wallpapers` or
-`--no-wallpapers` to skip the question.
+`--no-wallpapers` to skip the question. It also asks whether to install
+Neovim as an IDE (see below); `--nvim` / `--no-nvim` skip that question.
 
 Reload i3 with `Super+Shift+c`. Press `Super+h` for the complete interactive
 shortcut guide.
@@ -100,6 +102,26 @@ two-finger natural scrolling, and taps are ignored while typing.
 | 4 fingers ↓ | move the window to the other monitor |
 
 Gestures live in `touchegg/touchegg.conf`; settings in `touchpad.sh`.
+
+## Neovim IDE (optional)
+
+`nvim/` is a [LazyVim](https://www.lazyvim.org) config that does the work of
+Rider, WebStorm and DataGrip in one light terminal editor. `./install.sh`
+asks before installing it to `~/.config/nvim` (an existing different config
+is moved to `~/.config/nvim.bak-…`), then downloads the plugins and the
+language tools, so the first `nvim` start is ready.
+
+| Instead of | In Neovim |
+| --- | --- |
+| Rider (C#/.NET) | Roslyn language server (`roslyn.nvim`), csharpier, netcoredbg debugger, tests |
+| WebStorm (JS/TS/React) | vtsls, ESLint, Prettier, Tailwind, js-debug-adapter |
+| DataGrip (SQL) | vim-dadbod + DB UI (`Space D`) with completion; local PostgreSQL preset |
+
+JetBrains-style keys: `F5` debug, `F9` breakpoint, `F10`/`F11` step,
+`F2` rename, `F12` go to definition, `Alt+Enter` code action. `Space` shows
+every other key; `Super+h` lists the main ones. Database connections live in
+`nvim/lua/plugins/database.lua`; `nvim/scripts/install-tools.lua` installs the
+Mason tools without opening the editor.
 
 ## What is included
 

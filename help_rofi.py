@@ -59,6 +59,18 @@ HELP_ITEMS = [
     ("globe", "Super+Ctrl+t", "Танҳо матни интихобшударо тарҷума кун"),
     ("globe", "Super+Alt+t", "Забони тарҷумаро интихоб кун (пешфарз EN)"),
 
+    ("code", None, "Neovim (LazyVim) — C#, TypeScript, SQL · фармон: nvim"),
+    ("search", "Space Space / Space /", "Ёфтани файл / ҷустуҷӯ дар лоиҳа"),
+    ("sidebar", "Space e", "Дарахти файлҳо"),
+    ("code", "gd · F12 / gr", "Ба таъриф / ҳамаи истифодаҳо"),
+    ("code", "F2 · Alt+Enter", "Rename / code action (мисли Rider)"),
+    ("code", "Space c f", "Формат кардани код"),
+    ("cursor", "F9 / F5 / F10 / F11", "Breakpoint / debug / step over / into"),
+    ("command", "Space t t / Space t r", "Тестҳои файл / тести наздиктарин"),
+    ("grid", "Space D", "Базаи маълумот (DataGrip): ҷадвалҳо ва query"),
+    ("refresh", "Space g g · Ctrl+/", "Git (lazygit) · терминал"),
+    ("help", "Space ? · Space", "Ҳамаи тугмаҳо (which-key)"),
+
     ("cursor", None, "Touchpad — ишораҳо (gestures)"),
     ("cursor", "3 ангушт ← / →", "Workspace-и баъдӣ / пештара"),
     ("cursor", "3 ангушт ↑", "Рӯйхати ҳамаи равзанаҳо"),
