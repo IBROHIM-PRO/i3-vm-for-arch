@@ -31,7 +31,7 @@ case "${1:-setup}" in
             prop "$dev" "libinput Natural Scrolling Enabled" 1        # content follows fingers
             prop "$dev" "libinput Scroll Method Enabled" 1 0 0        # two-finger scrolling
             prop "$dev" "libinput Horizontal Scroll Enabled" 1
-            prop "$dev" "libinput Click Method Enabled" 0 1           # 2-finger press = right click
+            prop "$dev" "libinput Click Method Enabled" 1 0           # press bottom-right = right click (2-finger tap too)
             prop "$dev" "libinput Disable While Typing Enabled" 1     # no stray taps while typing
             prop "$dev" "libinput Middle Emulation Enabled" 0
             prop "$dev" "libinput Accel Profile Enabled" 1 0 0        # adaptive
