@@ -3,7 +3,8 @@
 #
 #   translate.sh field       Translate everything typed in the focused field
 #                            into the target language and put it back in place
-#                            (Ctrl+A, Ctrl+C, translate, Ctrl+V).
+#                            (Ctrl+A, Ctrl+C, translate, Ctrl+V). Pressing it
+#                            again on that translation restores the original.
 #   translate.sh selection   Same, but only the currently selected text.
 #   translate.sh pick        Choose the target language (remembered; default
 #                            English). The status bar shows the current one.
@@ -44,12 +45,29 @@ translate() {  # translate LANG TEXT → stdout
     printf '%s' "$result"
 }
 
+# Toggle: the last original and its translation are kept, so pressing the key
+# again on the translated text puts the original text back.
+LAST="${XDG_RUNTIME_DIR:-/tmp}/translate-last-$(id -u)"
+trim() { local t=$1; t="${t#"${t%%[![:space:]]*}"}"; printf '%s' "${t%"${t##*[![:space:]]}"}"; }
+
+translate_or_restore() {  # translate_or_restore TEXT → stdout
+    local text=$1 result
+    if [ -f "$LAST.result" ] && [ "$(trim "$text")" = "$(trim "$(cat "$LAST.result")")" ]; then
+        cat "$LAST.orig"
+        rm -f "$LAST.orig" "$LAST.result"   # the next press translates again
+        return 0
+    fi
+    result=$(translate "$(target)" "$text")
+    [ -n "$result" ] || return 1
+    ( umask 077; printf '%s' "$text" > "$LAST.orig"; printf '%s' "$result" > "$LAST.result" )
+    printf '%s' "$result"
+}
+
 clip_get() { xclip -o -selection clipboard 2>/dev/null; }
 clip_set() { printf '%s' "$1" | xclip -selection clipboard; }
 
 in_place() {  # in_place select_all(yes|no)
-    local lang old text result class i
-    lang=$(target)
+    local old text result class i
     command -v trans >/dev/null || { notify "Тарҷума" "translate-shell насб нест: sudo pacman -S translate-shell"; exit 1; }
 
     # Terminals: Ctrl+A/Ctrl+C would move the cursor and cancel the line, so
@@ -78,7 +96,7 @@ in_place() {  # in_place select_all(yes|no)
         exit 0
     fi
 
-    result=$(translate "$lang" "$text")
+    result=$(translate_or_restore "$text")
     if [ -z "$result" ]; then
         clip_set "$old"
         notify "Тарҷума нашуд" "Интернетро санҷед ва дубора кӯшиш кунед."
@@ -109,7 +127,7 @@ case "${1:-field}" in
     text)
         shift
         [ -n "${1:-}" ] || exit 0
-        result=$(translate "$(target)" "$1")
+        result=$(translate_or_restore "$1")
         [ -n "$result" ] || { notify "Тарҷума нашуд" "Интернетро санҷед ва дубора кӯшиш кунед."; exit 1; }
         printf '%s' "$result"
         ;;
