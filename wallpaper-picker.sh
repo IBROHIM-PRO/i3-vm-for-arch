@@ -103,7 +103,7 @@ TOGGLE_ICON="$HOME/.local/share/i3-icons/svg/shuffle.svg"
 ROFI_INPUT="$TOGGLE_LABEL\0icon\x1f$TOGGLE_ICON\n$ROFI_INPUT"
 
 # ── Launch rofi picker ─────────────────────────────────────────
-CHOSEN=$(printf "%b" "$ROFI_INPUT" | rofi \
+CHOSEN=$(printf "%b" "$ROFI_INPUT" | rofi -normal-window \
     -dmenu \
     -i \
     -p "🖼 Девор расм" \

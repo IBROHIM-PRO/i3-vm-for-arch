@@ -96,7 +96,10 @@ def rofi_theme(width: str = "52%", accent: str = ACCENT, lines: int = 12,
         t.append(f"entry {{ placeholder: \"Search…\"; placeholder-color: {P['gray']}; }}")
     else:
         t.append("inputbar { enabled: false; }")
-    args = []
+    # -normal-window: rofi then does not grab the keyboard, so i3 shortcuts
+    # such as Print (Flameshot) still work while a modal is open. i3 floats
+    # and centres it (for_window [class="Rofi"] in the i3 config).
+    args = ["-normal-window"]
     for item in t:
         args += ["-theme-str", item]
     return args

@@ -162,7 +162,7 @@ case "${1:-field}" in
     field)     in_place yes ;;
     selection) in_place no ;;
     pick)
-        choice=$(printf '%s\n' "$LANGS" | rofi -dmenu -i -no-custom \
+        choice=$(printf '%s\n' "$LANGS" | rofi -dmenu -i -no-custom -normal-window \
             -p "󰗊  Тарҷума ба" -mesg "Ҳозира: $(target)   ·   баъд Super+Shift+T" \
             -theme-str 'window { width: 380px; } listview { lines: 9; }')
         [ -z "$choice" ] && exit 0

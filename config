@@ -56,6 +56,11 @@ exec_always --no-startup-id ~/.config/i3/set_wallpaper.sh
 # ── Lid close handler (exec = only on login, not on reload) ──
 exec --no-startup-id ~/.config/i3/lid_handler.sh
 
+# ── Rofi ─────────────────────────────────────────────────────
+# Every rofi runs with -normal-window so it does not grab the keyboard and
+# Print/Flameshot works while a menu is open; float and centre it like a popup.
+for_window [class="Rofi"] floating enable, border none, move position center
+
 # ── Touchpad ─────────────────────────────────────────────────
 # Tap to click, two-finger scroll and right click, no taps while typing
 # (touchpad.sh). Gestures come from touchegg (~/.config/touchegg/touchegg.conf):
@@ -110,7 +115,7 @@ bindsym $mod+Alt+w     exec webstorm
 bindsym $mod+Alt+d     exec datagrip
 bindsym $mod+Alt+r     exec rider
 bindsym $mod+Shift+p     exec pavucontrol
-bindsym $mod+d           exec --no-startup-id rofi -show drun -show-icons
+bindsym $mod+d           exec --no-startup-id rofi -show drun -show-icons -normal-window
 bindsym $mod+Shift+d     exec --no-startup-id dmenu_run
 bindsym $mod+l           exec --no-startup-id ~/.config/i3/lock_with_layout.sh
 
