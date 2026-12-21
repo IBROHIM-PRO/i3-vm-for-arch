@@ -2,7 +2,12 @@
 # Wallpaper Picker - rofi modal with thumbnails
 # Shows all wallpapers, allows selection, next/prev keys, and auto-rotate toggle
 
-WALLPAPER_DIR="$HOME/Wallpaper-Bank/wallpapers"
+# Wallpaper-Bank (optional, ~1 GB) plus the three wallpapers bundled with the repo.
+WALLPAPER_DIRS=()
+for _d in "$HOME/Wallpaper-Bank/wallpapers" "$HOME/.local/share/i3-wallpapers"; do
+    [ -d "$_d" ] && WALLPAPER_DIRS+=("$_d")
+done
+[ ${#WALLPAPER_DIRS[@]} -eq 0 ] && exit 1
 STATE_FILE="$HOME/.config/i3/wallpaper-state"
 CURRENT_FILE="$HOME/.config/i3/current-wallpaper"
 DAEMON_PID_FILE="$HOME/.config/i3/wallpaper-daemon.pid"
@@ -61,10 +66,10 @@ stop_daemon() {
 }
 
 # ── Collect all wallpapers (flat, including subdirs) ───────────
-mapfile -t ALL_WALLS < <(find "$WALLPAPER_DIR" -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" -o -iname "*.bmp" \) | sort)
+mapfile -t ALL_WALLS < <(find "${WALLPAPER_DIRS[@]}" -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" -o -iname "*.bmp" \) | sort)
 
 if [ ${#ALL_WALLS[@]} -eq 0 ]; then
-    notify-send -a Wallpaper -i "$HOME/.local/share/i3-icons/64/images.png" "Wallpaper Picker" "Ягон расм дар $WALLPAPER_DIR ёфт нашуд!"
+    notify-send -a Wallpaper -i "$HOME/.local/share/i3-icons/64/images.png" "Wallpaper Picker" "Ягон расм дар ~/Wallpaper-Bank/wallpapers ё ~/.local/share/i3-wallpapers ёфт нашуд!"
     exit 1
 fi
 

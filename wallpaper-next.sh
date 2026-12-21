@@ -1,10 +1,15 @@
 #!/bin/bash
 # Switch to next wallpaper
 
-WALLPAPER_DIR="$HOME/Wallpaper-Bank/wallpapers"
+# Wallpaper-Bank (optional, ~1 GB) plus the three wallpapers bundled with the repo.
+WALLPAPER_DIRS=()
+for _d in "$HOME/Wallpaper-Bank/wallpapers" "$HOME/.local/share/i3-wallpapers"; do
+    [ -d "$_d" ] && WALLPAPER_DIRS+=("$_d")
+done
+[ ${#WALLPAPER_DIRS[@]} -eq 0 ] && exit 1
 CURRENT_FILE="$HOME/.config/i3/current-wallpaper"
 
-mapfile -t ALL_WALLS < <(find "$WALLPAPER_DIR" -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" -o -iname "*.bmp" \) | sort)
+mapfile -t ALL_WALLS < <(find "${WALLPAPER_DIRS[@]}" -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" -o -iname "*.bmp" \) | sort)
 
 TOTAL=${#ALL_WALLS[@]}
 [ "$TOTAL" -eq 0 ] && exit 1

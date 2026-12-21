@@ -5,19 +5,23 @@ set -euo pipefail
 REPO_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 CONFIG_DIR=${XDG_CONFIG_HOME:-"$HOME/.config"}
 INSTALL_DEPS=false
-INSTALL_WALLPAPERS=false
+INSTALL_WALLPAPERS=ask
 ICON_SOURCE=""
 
 usage() {
     cat <<'EOF'
-Usage: ./install.sh [--deps] [--wallpapers] [--icons PATH]
+Usage: ./install.sh [--deps] [--wallpapers | --no-wallpapers] [--icons PATH]
 
-  --deps         Install required packages (Arch Linux only).
-  --wallpapers   Clone the optional Wallpaper-Bank into ~/Wallpaper-Bank.
+  --deps            Install required packages (Arch Linux only).
+  --wallpapers      Clone the Wallpaper-Bank (~1.1 GB) into ~/Wallpaper-Bank
+                    without asking.
+  --no-wallpapers   Do not clone it and do not ask; only the three bundled
+                    wallpapers are installed.
   --icons PATH   Build the UI icons from your copy of the Zappicon pack
                  (its SVG folder or SVG.zip) into ~/.local/share/i3-icons.
 
-The default installation copies the i3 configuration and helper scripts only.
+Without either wallpaper option the installer asks whether to download the
+Wallpaper-Bank. The three wallpapers in wallpapers/ are always installed.
 EOF
 }
 
@@ -25,6 +29,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --deps) INSTALL_DEPS=true ;;
         --wallpapers) INSTALL_WALLPAPERS=true ;;
+        --no-wallpapers) INSTALL_WALLPAPERS=false ;;
         --icons)
             [ $# -ge 2 ] || { echo "--icons needs a path" >&2; exit 2; }
             ICON_SOURCE=$2; shift ;;
@@ -40,7 +45,7 @@ install_dependencies() {
         exit 1
     fi
     sudo pacman -S --needed \
-        i3-wm i3lock i3blocks rofi dmenu alacritty feh flameshot \
+        git i3-wm i3lock i3blocks rofi dmenu alacritty feh flameshot \
         xorg-xrandr xorg-xdpyinfo xorg-xsetroot xss-lock picom dunst \
         network-manager-applet blueman brightnessctl \
         pipewire wireplumber libpulse python python-pillow tk \
@@ -94,11 +99,35 @@ install_optional_configs() {
     [ -f "$REPO_DIR/alacritty/alacritty.toml" ] && copy_data_file "$REPO_DIR/alacritty/alacritty.toml" "$CONFIG_DIR/alacritty/alacritty.toml"
 }
 
+install_bundled_wallpapers() {
+    local dest="$HOME/.local/share/i3-wallpapers" file
+    mkdir -p "$dest"
+    for file in "$REPO_DIR"/wallpapers/*.jpg; do
+        [ -f "$file" ] && install -m644 "$file" "$dest/"
+    done
+}
+
+ask_wallpaper_bank() {
+    local answer
+    [ -d "$HOME/Wallpaper-Bank/.git" ] && return 1   # already installed
+    # No terminal to ask on (e.g. piped/CI): keep the small default.
+    [ -t 0 ] || return 1
+    echo
+    echo "Wallpaper-Bank: ~190 extra wallpapers, about 1.1 GB to download."
+    echo "Without it, the 3 wallpapers bundled with this repo are used."
+    read -r -p "Download and install Wallpaper-Bank now? [y/N] " answer
+    case "$answer" in
+        [yY]|[yY][eE][sS]|[ҳҲ]а|бале|Бале) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 install_wallpapers() {
     local destination="$HOME/Wallpaper-Bank"
     if [ -d "$destination/.git" ]; then
         echo "Wallpaper-Bank already exists: $destination"
     else
+        command -v git >/dev/null || { echo "git is required to download Wallpaper-Bank" >&2; return 1; }
         git clone --depth 1 https://github.com/JaKooLit/Wallpaper-Bank.git "$destination"
     fi
 }
@@ -106,7 +135,15 @@ install_wallpapers() {
 $INSTALL_DEPS && install_dependencies
 install_i3
 install_optional_configs
-$INSTALL_WALLPAPERS && install_wallpapers
+install_bundled_wallpapers
+if [ "$INSTALL_WALLPAPERS" = ask ]; then
+    if ask_wallpaper_bank; then INSTALL_WALLPAPERS=true; else INSTALL_WALLPAPERS=false; fi
+fi
+if [ "$INSTALL_WALLPAPERS" = true ]; then
+    install_wallpapers
+else
+    echo "Using the bundled wallpapers in ~/.local/share/i3-wallpapers"
+fi
 [ -n "$ICON_SOURCE" ] && install_icons
 
 echo "Installed i3 setup to $CONFIG_DIR/i3"

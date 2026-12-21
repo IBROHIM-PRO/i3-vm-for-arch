@@ -9,15 +9,17 @@ and battery statistics.
 ```bash
 git clone https://github.com/IBROHIM-PRO/i3-vm-for-arch.git
 cd i3-vm-for-arch
-./install.sh --deps --wallpapers
+./install.sh --deps
 ```
 
 `--deps` installs the Arch Linux dependencies (including `tk`, needed by the
 notification panel and the wallpaper picker; without it `Super+n` and
-`Super+Shift+w` fall back to Rofi versions). `--wallpapers` is optional and
-clones [Wallpaper-Bank](https://github.com/JaKooLit/Wallpaper-Bank) into
-`~/Wallpaper-Bank`; it is kept separate because the image collection is large.
-Without those flags, `./install.sh` only installs the configuration files.
+`Super+Shift+w` fall back to Rofi versions). The installer then asks whether to download
+[Wallpaper-Bank](https://github.com/JaKooLit/Wallpaper-Bank) (~1.1 GB) into
+`~/Wallpaper-Bank`. Answer `n` to use only the three wallpapers bundled in
+`wallpapers/` (original artwork made by `wallpapers/generate.py`); they are
+always installed to `~/.local/share/i3-wallpapers`. Use `--wallpapers` or
+`--no-wallpapers` to skip the question.
 
 Reload i3 with `Super+Shift+c`. Press `Super+h` for the complete interactive
 shortcut guide.
@@ -58,7 +60,8 @@ The original `/etc/lightdm/lightdm-gtk-greeter.conf` is kept as `.orig`.
 
 ## Wallpapers
 
-Put images (png/jpg/webp) anywhere under `~/Wallpaper-Bank/wallpapers`.
+Put images (png/jpg/webp) anywhere under `~/Wallpaper-Bank/wallpapers` or
+`~/.local/share/i3-wallpapers`; both folders are used.
 
 | Key | Action |
 | --- | --- |

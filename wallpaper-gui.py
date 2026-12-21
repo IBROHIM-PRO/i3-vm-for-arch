@@ -18,7 +18,9 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
 # ── Config ────────────────────────────────────────────────────
-WALLPAPER_DIR = Path.home() / "Wallpaper-Bank" / "wallpapers"
+# Wallpaper-Bank (optional, ~1 GB) plus the three wallpapers bundled with the repo.
+WALLPAPER_DIRS = (Path.home() / "Wallpaper-Bank" / "wallpapers",
+                  Path.home() / ".local" / "share" / "i3-wallpapers")
 THUMB_DIR     = Path.home() / ".cache" / "wallpaper-thumbs"
 CURRENT_FILE  = Path.home() / ".config" / "i3" / "current-wallpaper"
 STATE_FILE    = Path.home() / ".config" / "i3" / "wallpaper-state"
@@ -70,7 +72,7 @@ EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
 def all_wallpapers():
     walls = []
-    for p in sorted(WALLPAPER_DIR.rglob("*")):
+    for p in sorted(p for d in WALLPAPER_DIRS if d.is_dir() for p in d.rglob("*")):
         if p.is_file() and p.suffix.lower() in EXTS:
             walls.append(p)
     return walls
