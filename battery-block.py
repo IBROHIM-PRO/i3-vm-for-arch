@@ -15,10 +15,18 @@ def read(name: str, fallback: str = "") -> str:
         return fallback
 
 
-BATTERY = next((entry.name for entry in POWER.iterdir()
-                if entry.name.startswith("BAT")), "")
+try:
+    BATTERY = next((entry.name for entry in POWER.iterdir()
+                    if entry.name.startswith("BAT")), "")
+except OSError:
+    BATTERY = ""
 
-if os.environ.get("BLOCK_BUTTON") == "1":
+def modal_open() -> bool:
+    return subprocess.run(["pgrep", "-f", "[b]attery-rofi.py"],
+                          stdout=subprocess.DEVNULL).returncode == 0
+
+
+if os.environ.get("BLOCK_BUTTON") == "1" and not modal_open():
     subprocess.Popen(
         ["python3", str(Path.home() / ".config/i3/battery-rofi.py")],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

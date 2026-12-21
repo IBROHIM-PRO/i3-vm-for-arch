@@ -73,13 +73,35 @@ def load_history():
 
 def save_history(h):
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    HIST_FILE.write_text(json.dumps(h, indent=2))
+    tmp = HIST_FILE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(h, indent=2))
+    os.replace(tmp, HIST_FILE)
 
 def load_muted():
+    # Keys are lower-case app names, shared with notif-center.py/notif-hook.sh.
     try:
-        return json.loads(MUTE_FILE.read_text())
+        return {k.lower(): v for k, v in json.loads(MUTE_FILE.read_text()).items()}
     except Exception:
         return {}
+
+def set_app_streams_mute(app_name, mute):
+    """(Un)mute only the audio streams that belong to app_name."""
+    needle = app_name.lower()
+    try:
+        out = subprocess.run(["pactl", "-f", "json", "list", "sink-inputs"],
+                             capture_output=True, text=True, timeout=3).stdout
+        streams = json.loads(out or "[]")
+    except Exception:
+        return
+    for stream in streams:
+        props = stream.get("properties", {})
+        names = " ".join(str(props.get(k, "")) for k in (
+            "application.name", "application.process.binary",
+            "application.id")).lower()
+        if needle and needle in names:
+            subprocess.run(["pactl", "set-sink-input-mute",
+                            str(stream.get("index")), "1" if mute else "0"],
+                           capture_output=True, timeout=3)
 
 def save_muted(m):
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -110,8 +132,18 @@ def read_pid():
     except Exception:
         return None
 
+def is_panel_process(pid):
+    """Guard against a stale PID file whose PID now belongs to another app."""
+    try:
+        return b"notif-panel" in Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return False
+
 def kill_running():
     pid = read_pid()
+    if pid and pid != os.getpid() and not is_panel_process(pid):
+        PID_FILE.unlink(missing_ok=True)
+        return False
     if pid and pid != os.getpid():
         try:
             os.kill(pid, signal.SIGTERM)
@@ -120,6 +152,23 @@ def kill_running():
         except ProcessLookupError:
             PID_FILE.unlink(missing_ok=True)
     return False
+
+def focused_area():
+    """(x, y, width, height) of the focused workspace, excluding i3bar.
+
+    winfo_screenwidth/height describe the whole X screen (both monitors), so
+    use i3's view of the focused output instead.
+    """
+    try:
+        out = subprocess.run(["i3-msg", "-t", "get_workspaces"],
+                             capture_output=True, text=True, timeout=2).stdout
+        for ws in json.loads(out):
+            if ws.get("focused"):
+                r = ws["rect"]
+                return r["x"], r["y"], r["width"], r["height"]
+    except Exception:
+        pass
+    return None
 
 def get_active_window_title():
     try:
@@ -188,9 +237,14 @@ class NotifPanel:
         self.root.attributes("-topmost", True)
         self.root.attributes("-alpha", 0.97)
 
-        sw = self.root.winfo_screenwidth()
-        sh = self.root.winfo_screenheight()
-        self.root.geometry(f"{PANEL_W}x{sh - BAR_H}+{sw - PANEL_W}+0")
+        area = focused_area()
+        if area:
+            x, y, w, h = area
+        else:
+            x, y = 0, BAR_H
+            w = self.root.winfo_screenwidth()
+            h = self.root.winfo_screenheight() - BAR_H
+        self.root.geometry(f"{PANEL_W}x{h}+{x + w - PANEL_W}+{y}")
         self.root.update_idletasks()
 
         self._build_ui()
@@ -199,7 +253,9 @@ class NotifPanel:
         self.root.bind("<Escape>", lambda e: self._close())
         self.root.focus_force()
         self._alive = True
-        # After 800ms start watching _NET_ACTIVE_WINDOW in a background thread
+        self._spy_proc = None
+        self._focus_lost = False
+        # After 1.2 s start watching _NET_ACTIVE_WINDOW in a background thread
         self.root.after(1200, self._start_spy)
 
         write_pid()
@@ -209,12 +265,29 @@ class NotifPanel:
         """Run xprop -spy -root _NET_ACTIVE_WINDOW in a thread.
         When active window changes to something other than ours, close."""
         import threading
-        self._spy_proc = None
+        if not self._alive:
+            return
+        # _NET_ACTIVE_WINDOW names the WM-managed toplevel ("wrapper"), not
+        # the inner Tk window returned by winfo_id(). Read both here, on the
+        # Tk thread: Tk calls are not safe from the watcher thread.
+        self._our_xids = {self.root.winfo_id()}
+        try:
+            self._our_xids.add(int(self.root.wm_frame(), 16))
+        except (tk.TclError, ValueError):
+            pass
         t = threading.Thread(target=self._spy_thread, daemon=True)
         t.start()
+        self._poll_focus()
+
+    def _poll_focus(self):
+        if not self._alive:
+            return
+        if self._focus_lost:
+            self._close()
+        else:
+            self.root.after(150, self._poll_focus)
 
     def _spy_thread(self):
-        import threading
         try:
             self._spy_proc = subprocess.Popen(
                 ["xprop", "-spy", "-root", "_NET_ACTIVE_WINDOW"],
@@ -229,10 +302,8 @@ class NotifPanel:
                 if not m:
                     continue
                 active_xid = int(m.group(1), 16)
-                our_xid    = self.root.winfo_id()
-                if active_xid != 0 and active_xid != our_xid:
-                    # schedule close on main thread
-                    self.root.after(0, self._close)
+                if active_xid != 0 and active_xid not in self._our_xids:
+                    self._focus_lost = True  # picked up by _poll_focus
                     break
         except Exception:
             pass
@@ -309,7 +380,7 @@ class NotifPanel:
     def _is_all_muted(self):
         apps = list(dict.fromkeys(
             n.get("app", "") for n in self.history if n.get("app")))
-        return bool(apps) and all(a in self.muted for a in apps)
+        return bool(apps) and all(a.lower() in self.muted for a in apps)
 
     def _reload(self):
         self.history = load_history()
@@ -328,17 +399,14 @@ class NotifPanel:
         apps = list(dict.fromkeys(
             n.get("app", "") for n in self.history if n.get("app")))
         m = load_muted()
-        if self._is_all_muted():
-            # unmute all
-            for a in apps:
-                m.pop(a, None)
-        else:
-            # mute all
-            for a in apps:
-                m[a] = True
+        mute = not self._is_all_muted()
+        for a in apps:
+            if mute:
+                m[a.lower()] = True
+            else:
+                m.pop(a.lower(), None)
+            set_app_streams_mute(a, mute)
         save_muted(m)
-        subprocess.Popen(["pkill", "-SIGUSR2", "dunst"],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self._reload()
 
     def _render_list(self):
@@ -425,8 +493,6 @@ class NotifPanel:
         dis.bind("<Leave>",    lambda e: dis.configure(fg=CARD_BG))
 
         # (per-card mute removed — use global mute button in header)
-        is_muted = app in self.muted
-        mut = None
 
         summary_label = None
         body_label = None

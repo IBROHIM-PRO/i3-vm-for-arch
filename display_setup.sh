@@ -16,18 +16,17 @@ if [ -n "$HDMI_CONNECTED" ]; then
     else
         # Both connected and lid open → external on top, laptop below
         xrandr --output "$HDMI" --mode 2560x1440 --rate 120.00 --primary --pos 0x0 \
-               --output "$LAPTOP" --mode 1680x1050 --pos 0x1440
+               --output "$LAPTOP" --mode 1920x1200 --pos 0x1440
     fi
 else
     # No external monitor → laptop only
     xrandr --output "$HDMI" --off \
-           --output "$LAPTOP" --mode 1680x1050 --primary --pos 0x0
+           --output "$LAPTOP" --mode 1920x1200 --primary --pos 0x0
 fi
 
-# Re-apply wallpaper after display configuration
+# Re-apply wallpaper after display configuration. Fall back to ~/.fehbg only
+# when the Wallpaper-Bank is not available (running both made feh draw twice).
 sleep 1
-~/.config/i3/set_wallpaper.sh
-# Also re-apply feh settings for current wallpaper
-if [ -f ~/.fehbg ]; then
+if ! ~/.config/i3/set_wallpaper.sh && [ -f ~/.fehbg ]; then
     sh ~/.fehbg
 fi

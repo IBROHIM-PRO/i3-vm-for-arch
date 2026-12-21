@@ -36,8 +36,10 @@ install_dependencies() {
         i3-wm i3lock i3blocks rofi dmenu alacritty feh flameshot \
         xorg-xrandr xorg-xdpyinfo xorg-xsetroot xss-lock picom dunst \
         network-manager-applet pasystray blueman brightnessctl \
-        pipewire wireplumber python python-pillow python-pyqt5 \
-        xdotool ffmpeg gxkb dex polkit-gnome
+        pipewire wireplumber libpulse python python-pillow tk \
+        xdotool xorg-xprop ffmpeg gxkb dex polkit-gnome libnotify \
+        bluez-utils wireless_tools thunar pavucontrol \
+        ttf-liberation ttf-hack-nerd ttf-nerd-fonts-symbols noto-fonts
 }
 
 copy_file() {

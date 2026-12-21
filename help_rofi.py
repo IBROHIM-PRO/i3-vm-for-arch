@@ -37,7 +37,7 @@ HELP_ITEMS = [
 
     (None, "Скриншот ва wallpaper"),
     ("Print", "Screenshot-и монитори зери cursor → clipboard"),
-    ("Super+Print / Super+Shift+s", "Flameshot интихобӣ"),
+    ("Super+Print / Super+Shift+s", "Flameshot интихобӣ дар монитори зери cursor"),
     ("Super+Shift+w", "Wallpaper picker"),
     ("Super+Ctrl+Right / Left", "Wallpaper next / previous"),
 
@@ -84,7 +84,7 @@ def content() -> str:
             )
         else:
             rows.append(row(key, description))
-    return "\\n".join(rows)
+    return "\n".join(rows)
 
 
 def main() -> None:

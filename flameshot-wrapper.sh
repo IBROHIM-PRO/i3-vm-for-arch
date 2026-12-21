@@ -1,53 +1,44 @@
 #!/bin/bash
+# Screenshot only the monitor under the mouse cursor.
+#
+#   flameshot-wrapper.sh full [-c|-p DIR ...]  whole monitor under the cursor
+#   flameshot-wrapper.sh gui  [...]            select/edit a region, but only
+#                                              on the monitor under the cursor
+#
+# Flameshot's own "screen containing the cursor" detection picks the wrong
+# output on this dual-monitor layout, so the monitor index is computed here
+# from xrandr and passed explicitly with -n.
 
-# Садоҳоро нигоҳ дор
-declare -A MUTE_STATES
-while IFS= read -r line; do
-    if [[ "$line" =~ ^"Sink Input #"([0-9]+) ]]; then
-        CURRENT_ID="${BASH_REMATCH[1]}"
-    fi
-    if [[ "$line" =~ "Mute: no" ]] && [ -n "$CURRENT_ID" ]; then
-        MUTE_STATES[$CURRENT_ID]="unmuted"
-        CURRENT_ID=""
-    fi
-done < <(pactl list sink-inputs)
-
-# Агар фармони аввал "full" бошад, монитори фаъолро муайян кун
-args=("$@")
-if [ "${args[0]}" = "full" ]; then
-    # Муайян кардани мониторе, ки курсори муш дар он ҷойгир аст
-    eval $(xdotool getmouselocation --shell)
-    monitor_index=0
+monitor_under_cursor() {
+    local X Y SCREEN WINDOW line idx geom w h x_off y_off
+    eval "$(xdotool getmouselocation --shell)"
     while read -r line; do
-        idx=$(echo "$line" | awk -F: '{print $1}' | tr -d ' ')
-        geom=""
-        for word in $line; do
-            if [[ $word =~ [0-9]+x[0-9]+ ]]; then
-                geom="$word"
+        # e.g. " 1: +eDP-1 1920/301x1200/188+0+1440  eDP-1"
+        idx=${line%%:*}
+        idx=${idx// /}
+        for geom in $line; do
+            if [[ $geom =~ ^([0-9]+)(/[0-9]+)?x([0-9]+)(/[0-9]+)?\+([0-9]+)\+([0-9]+)$ ]]; then
+                w=${BASH_REMATCH[1]}
+                h=${BASH_REMATCH[3]}
+                x_off=${BASH_REMATCH[5]}
+                y_off=${BASH_REMATCH[6]}
+                if (( X >= x_off && X < x_off + w && Y >= y_off && Y < y_off + h )); then
+                    echo "$idx"
+                    return
+                fi
                 break
             fi
         done
-        if [[ -n "$geom" && $geom =~ ^([0-9]+)(/[0-9]+)?x([0-9]+)(/[0-9]+)?\+([0-9]+)\+([0-9]+)$ ]]; then
-            w="${BASH_REMATCH[1]}"
-            h="${BASH_REMATCH[3]}"
-            x_off="${BASH_REMATCH[5]}"
-            y_off="${BASH_REMATCH[6]}"
-            if (( X >= x_off && X < x_off + w && Y >= y_off && Y < y_off + h )); then
-                monitor_index="$idx"
-                break
-            fi
-        fi
     done < <(xrandr --listactivemonitors | tail -n +2)
-    
-    # Фармони "full"-ро ба "screen -n $monitor_index" табдил деҳ
-    shift
-    flameshot screen -n "$monitor_index" "$@"
-else
-    flameshot "$@"
-fi
+    echo 0
+}
 
-# Садоро барқарор кун
-sleep 0.3
-for SINK_ID in "${!MUTE_STATES[@]}"; do
-    pactl set-sink-input-mute "$SINK_ID" 0
-done
+mode=${1:-gui}
+[ $# -gt 0 ] && shift
+monitor=$(monitor_under_cursor)
+
+case "$mode" in
+    full) exec flameshot screen -n "$monitor" "$@" ;;
+    gui)  exec flameshot screen -n "$monitor" -e "$@" ;;
+    *)    exec flameshot "$mode" "$@" ;;
+esac

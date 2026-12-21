@@ -8,8 +8,17 @@ CURRENT_FILE="$HOME/.config/i3/current-wallpaper"
 DAEMON_PID_FILE="$HOME/.config/i3/wallpaper-daemon.pid"
 INTERVAL=60  # seconds between wallpaper changes
 
-# Save our PID
+# Run only one rotation daemon at a time.
+if [ -f "$DAEMON_PID_FILE" ]; then
+    OLD_PID=$(cat "$DAEMON_PID_FILE" 2>/dev/null)
+    if [ -n "$OLD_PID" ] && [ "$OLD_PID" != "$$" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+        exit 0
+    fi
+fi
+
+# Save our PID and remove it however we exit.
 echo $$ > "$DAEMON_PID_FILE"
+trap '[ "$(cat "$DAEMON_PID_FILE" 2>/dev/null)" = "$$" ] && rm -f "$DAEMON_PID_FILE"' EXIT
 
 # Collect all wallpapers
 mapfile -t ALL_WALLS < <(find "$WALLPAPER_DIR" -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" -o -iname "*.bmp" \) | sort)
@@ -34,7 +43,7 @@ while true; do
 
     # Check if we should still be running
     STATE=$(cat "$STATE_FILE" 2>/dev/null)
-    [ "$STATE" != "on" ] && rm -f "$DAEMON_PID_FILE" && exit 0
+    [ "$STATE" != "on" ] && exit 0
 
     IDX=$(( (IDX + 1) % TOTAL ))
     set_wallpaper "${ALL_WALLS[$IDX]}"

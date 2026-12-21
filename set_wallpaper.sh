@@ -35,4 +35,5 @@ if [ -n "$WP" ]; then
     echo "$WP" > "$CURRENT_FILE"
 else
     echo "Дар папка ягон файл ёфт нашуд."
+    exit 1
 fi

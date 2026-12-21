@@ -24,3 +24,6 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Optional wallpaper collection (cloned by ./install.sh --wallpapers)
+Wallpaper-Bank/

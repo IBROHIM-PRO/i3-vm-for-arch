@@ -34,7 +34,7 @@ shortcut guide.
 The supplied display script assumes:
 
 - `HDMI-1`: 2560×1440 @120Hz, primary
-- `eDP-1`: 1680×1050, below the external monitor
+- `eDP-1`: 1920×1200, below the external monitor
 
 Edit `display_setup.sh` and `lid_handler.sh` if your output names or modes are
 different. The notification panel is positioned for the same layout.
