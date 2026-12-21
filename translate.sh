@@ -66,8 +66,29 @@ translate_or_restore() {  # translate_or_restore TEXT → stdout
 clip_get() { xclip -o -selection clipboard 2>/dev/null; }
 clip_set() { printf '%s' "$1" | xclip -selection clipboard; }
 
+# Save and restore the whole clipboard, images included: reading it as text
+# alone used to turn a copied picture into an empty clipboard.
+CLIP_SAVE="${XDG_RUNTIME_DIR:-/tmp}/translate-clip-$(id -u)"
+CLIP_TYPE=""
+clip_save() {
+    local targets type
+    targets=$(timeout 2 xclip -o -selection clipboard -t TARGETS 2>/dev/null)
+    CLIP_TYPE=""
+    for type in image/png image/jpeg image/bmp UTF8_STRING text/plain STRING; do
+        if grep -qxF "$type" <<<"$targets"; then CLIP_TYPE=$type; break; fi
+    done
+    [ -n "$CLIP_TYPE" ] || return 0
+    ( umask 077; timeout 2 xclip -o -selection clipboard -t "$CLIP_TYPE" > "$CLIP_SAVE" 2>/dev/null ) ||
+        CLIP_TYPE=""
+}
+clip_restore() {
+    [ -n "$CLIP_TYPE" ] && [ -f "$CLIP_SAVE" ] &&
+        xclip -selection clipboard -t "$CLIP_TYPE" -i "$CLIP_SAVE"
+    rm -f "$CLIP_SAVE"
+}
+
 in_place() {  # in_place select_all(yes|no)
-    local old text result class i
+    local text result class i
     command -v trans >/dev/null || { notify "Тарҷума" "translate-shell насб нест: sudo pacman -S translate-shell"; exit 1; }
 
     # Terminals: Ctrl+A/Ctrl+C would move the cursor and cancel the line, so
@@ -80,7 +101,7 @@ in_place() {  # in_place select_all(yes|no)
             ;;
     esac
 
-    old=$(clip_get)
+    clip_save
     clip_set ""                                   # so we can tell when the copy arrived
     [ "$1" = yes ] && xdotool key --clearmodifiers ctrl+a
     xdotool key --clearmodifiers ctrl+c
@@ -91,14 +112,14 @@ in_place() {  # in_place select_all(yes|no)
         [ -n "$text" ] && break
     done
     if [ -z "$text" ]; then
-        clip_set "$old"
+        clip_restore
         notify "Тарҷума" "Матн ёфт нашуд. Аввал дар майдон чизе нависед."
         exit 0
     fi
 
     result=$(translate_or_restore "$text")
     if [ -z "$result" ]; then
-        clip_set "$old"
+        clip_restore
         notify "Тарҷума нашуд" "Интернетро санҷед ва дубора кӯшиш кунед."
         exit 1
     fi
@@ -108,7 +129,7 @@ in_place() {  # in_place select_all(yes|no)
     sleep 0.05
     xdotool key --clearmodifiers ctrl+v
     sleep 0.3
-    clip_set "$old"
+    clip_restore
 }
 
 case "${1:-field}" in
