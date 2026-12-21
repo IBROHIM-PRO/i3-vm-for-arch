@@ -57,6 +57,13 @@ interval=10
 color=#ebdbb2
 border=#83a598
 
+[translate]
+command=$HOME/.config/i3/translate.sh status
+interval=once
+signal=11
+color=#ebdbb2
+border=#8ec07c
+
 [keyboard]
 command=$HOME/.config/i3/keyboard-layout-block.py
 interval=1

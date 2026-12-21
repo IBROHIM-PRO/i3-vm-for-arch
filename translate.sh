@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
-# Translate text with translate-shell (trans). The result is copied to the
-# clipboard and shown as a notification.
+# In-place translation for any text field (Telegram, Chrome, …).
 #
-#   translate.sh input            Type text in Rofi. Enter → English,
-#                                 Alt+1 → Русский, Alt+2 → Тоҷикӣ, Alt+3 → choose
-#   translate.sh replace [LANG]   Translate the selected text and paste the
-#                                 result over it (default: English)
-#   translate.sh pick             Translate the selected text into a language
-#                                 chosen from a list
+#   translate.sh field       Translate everything typed in the focused field
+#                            into the target language and put it back in place
+#                            (Ctrl+A, Ctrl+C, translate, Ctrl+V).
+#   translate.sh selection   Same, but only the currently selected text.
+#   translate.sh pick        Choose the target language (remembered; default
+#                            English). The status bar shows the current one.
+#   translate.sh status      Print the status-bar label (used by i3blocks).
+#
+# The user's clipboard is restored afterwards.
 set -u
 
+STATE="$HOME/.config/i3/translate-lang"
 ICON="$HOME/.local/share/i3-icons/64/globe.png"
 [ -f "$ICON" ] || ICON=accessories-dictionary
 
@@ -27,67 +30,83 @@ zh 中文
 ko 한국어
 ja 日本語"
 
-notify() { notify-send -a Translate -i "$ICON" -t 15000 "$1" "$2"; }
+notify() { notify-send -a Translate -i "$ICON" -t "${3:-5000}" "$1" "$2"; }
+target() { local l; l=$(cat "$STATE" 2>/dev/null); echo "${l:-en}"; }
+refresh_bar() { pkill -RTMIN+11 i3blocks 2>/dev/null || true; }
 
-translate() {  # translate LANG TEXT
-    local lang=$1 text=$2 result
-    if ! command -v trans >/dev/null; then
-        notify "Тарҷума" "translate-shell насб нест: sudo pacman -S translate-shell"
-        return 1
-    fi
+translate() {  # translate LANG TEXT → stdout
+    local result
+    result=$(timeout 15 trans -b -no-ansi -t "$1" -- "$2" 2>/dev/null)
     # One retry: the online translator occasionally returns nothing.
-    result=$(timeout 15 trans -b -no-ansi -t "$lang" -- "$text" 2>/dev/null)
-    [ -z "$result" ] && { sleep 1; result=$(timeout 15 trans -b -no-ansi -t "$lang" -- "$text" 2>/dev/null); }
-    if [ -z "$result" ]; then
-        notify "Тарҷума нашуд" "Интернетро санҷед ва дубора кӯшиш кунед."
-        return 1
-    fi
-    printf '%s' "$result" | xclip -selection clipboard
-    notify "Тарҷума → $lang  (дар clipboard)" "$result"
+    [ -z "$result" ] && { sleep 1; result=$(timeout 15 trans -b -no-ansi -t "$1" -- "$2" 2>/dev/null); }
     printf '%s' "$result"
 }
 
-pick_lang() {
-    printf '%s\n' "$LANGS" | rofi -dmenu -i -p "󰗊  Ба кадом забон" -no-custom \
-        -theme-str 'window { width: 360px; } listview { lines: 8; }' | awk '{print $1}'
+clip_get() { xclip -o -selection clipboard 2>/dev/null; }
+clip_set() { printf '%s' "$1" | xclip -selection clipboard; }
+
+in_place() {  # in_place select_all(yes|no)
+    local lang old text result class i
+    lang=$(target)
+    command -v trans >/dev/null || { notify "Тарҷума" "translate-shell насб нест: sudo pacman -S translate-shell"; exit 1; }
+
+    class=$(xdotool getactivewindow getwindowclassname 2>/dev/null)
+    case "$class" in
+        Alacritty|kitty|XTerm|URxvt)
+            notify "Тарҷума" "Дар терминал кор намекунад: матнро select кунед ва Super+Ctrl+T пахш кунед, натиҷа дар clipboard мешавад."
+            ;;
+    esac
+
+    old=$(clip_get)
+    clip_set ""                                   # so we can tell when the copy arrived
+    [ "$1" = yes ] && xdotool key --clearmodifiers ctrl+a
+    xdotool key --clearmodifiers ctrl+c
+    text=""
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+        sleep 0.05
+        text=$(clip_get)
+        [ -n "$text" ] && break
+    done
+    if [ -z "$text" ]; then
+        clip_set "$old"
+        notify "Тарҷума" "Матн ёфт нашуд. Аввал дар майдон чизе нависед."
+        exit 0
+    fi
+
+    result=$(translate "$lang" "$text")
+    if [ -z "$result" ]; then
+        clip_set "$old"
+        notify "Тарҷума нашуд" "Интернетро санҷед ва дубора кӯшиш кунед."
+        exit 1
+    fi
+
+    # The text is still selected, so pasting replaces it with the translation.
+    clip_set "$result"
+    sleep 0.05
+    xdotool key --clearmodifiers ctrl+v
+    sleep 0.3
+    clip_set "$old"
 }
 
-selection() { xclip -o -selection primary 2>/dev/null; }
-
-case "${1:-input}" in
-    input)
-        text=$(rofi -dmenu -p "󰗊  Тарҷума" -lines 0 \
-            -mesg "Enter: English   ·   Alt+1: Русский   ·   Alt+2: Тоҷикӣ   ·   Alt+3: дигар забон" \
-            -kb-custom-1 "Alt+1" -kb-custom-2 "Alt+2" -kb-custom-3 "Alt+3" \
-            -theme-str 'window { width: 760px; } listview { enabled: false; }' </dev/null)
-        rc=$?
-        [ -z "$text" ] && exit 0
-        case $rc in
-            0) lang=en ;;
-            10) lang=ru ;;
-            11) lang=tg ;;
-            12) lang=$(pick_lang); [ -z "$lang" ] && exit 0 ;;
-            *) exit 0 ;;
-        esac
-        translate "$lang" "$text" >/dev/null
-        ;;
-    replace)
-        text=$(selection)
-        [ -z "$text" ] && { notify "Тарҷума" "Аввал матнро интихоб (select) кунед."; exit 0; }
-        translate "${2:-en}" "$text" >/dev/null || exit 1
-        # The selection is still active, so pasting replaces it with the result.
-        sleep 0.15
-        xdotool key --clearmodifiers ctrl+v
-        ;;
+case "${1:-field}" in
+    field)     in_place yes ;;
+    selection) in_place no ;;
     pick)
-        text=$(selection)
-        [ -z "$text" ] && { notify "Тарҷума" "Аввал матнро интихоб (select) кунед."; exit 0; }
-        lang=$(pick_lang)
-        [ -z "$lang" ] && exit 0
-        translate "$lang" "$text" >/dev/null
+        choice=$(printf '%s\n' "$LANGS" | rofi -dmenu -i -no-custom \
+            -p "󰗊  Тарҷума ба" -mesg "Ҳозира: $(target)   ·   баъд Super+Shift+T" \
+            -theme-str 'window { width: 380px; } listview { lines: 9; }')
+        [ -z "$choice" ] && exit 0
+        mkdir -p "$(dirname "$STATE")"
+        echo "${choice%% *}" > "$STATE"
+        refresh_bar
+        notify "Тарҷума → ${choice#* }" "Акнун Super+Shift+T ба ${choice#* } тарҷума мекунад."
+        ;;
+    status)
+        [ "${BLOCK_BUTTON:-}" = 1 ] && setsid -f "$0" pick >/dev/null 2>&1
+        echo " <span color='#8ec07c'>󰗊</span> $(target | tr '[:lower:]' '[:upper:]') "
         ;;
     *)
-        sed -n '2,12p' "$0" >&2
+        sed -n '2,14p' "$0" >&2
         exit 2
         ;;
 esac

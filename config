@@ -110,13 +110,15 @@ bindsym $mod+Shift+w     exec --no-startup-id sh -c 'python3 -c "import tkinter"
 bindsym $mod+ctrl+Right  exec --no-startup-id ~/.config/i3/wallpaper-next.sh
 bindsym $mod+ctrl+Left   exec --no-startup-id ~/.config/i3/wallpaper-prev.sh
 
-# ── Translate (translate-shell; result goes to the clipboard) ──
-# Super+Shift+t: type text in Rofi → English (Alt+1 RU, Alt+2 TJ, Alt+3 choose)
-# Super+Ctrl+t:  selected text → English, pasted over the selection
-# Super+Alt+t:   selected text → language chosen from a list
-bindsym $mod+Shift+t     exec --no-startup-id ~/.config/i3/translate.sh input
-bindsym $mod+Ctrl+t      exec --no-startup-id ~/.config/i3/translate.sh replace en
-bindsym $mod+Alt+t       exec --no-startup-id ~/.config/i3/translate.sh pick
+# ── Translate in place (translate-shell) ─────────────────────
+# Super+Shift+t: translate the whole text field you are typing in, in place
+# Super+Ctrl+t:  translate only the selected text, in place
+# Super+Alt+t:   choose the target language (default English; shown in the bar)
+# --release: run after the keys are let go, so Super/Shift do not mix with
+# the Ctrl+A / Ctrl+C / Ctrl+V the script sends.
+bindsym --release $mod+Shift+t exec --no-startup-id ~/.config/i3/translate.sh field
+bindsym --release $mod+Ctrl+t  exec --no-startup-id ~/.config/i3/translate.sh selection
+bindsym $mod+Alt+t             exec --no-startup-id ~/.config/i3/translate.sh pick
 
 # ── Help overlay ───────────────────────────────────────────────
 bindsym $mod+h          exec --no-startup-id python3 ~/.config/i3/help_rofi.py
