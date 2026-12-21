@@ -71,6 +71,16 @@ HELP_ITEMS = [
     ("refresh", "Space g g · Ctrl+/", "Git (lazygit) · терминал"),
     ("help", "Space ? · Space", "Ҳамаи тугмаҳо (which-key)"),
 
+    ("command", None, "dev — фармонҳои кӯтоҳи лоиҳа (лоиҳаро худаш меёбад) · dev help"),
+    ("command", "p <ном> · dev ls", "Ба лоиҳа гузаштан (p core) / ҳамаи лоиҳаҳо"),
+    ("command", "dev · dev run / watch", "Чӣ лоиҳа аст · иҷро (dotnet run, npm run dev)"),
+    ("command", "dev build / test / setup", "Build / тестҳо / restore + npm install"),
+    ("grid", "dev db · dev db add <Ном>", "Базаро нав кардан · миграцияи нав (EF Core)"),
+    ("grid", "dev up / down / logs", "Docker compose"),
+    ("refresh", "dev push \"паём\" · dev pull", "commit + push · git pull"),
+    ("refresh", "dev clone owner/repo", "Ба ~/project гирифтан ва setup"),
+    ("code", "dev new sln|api|react|db <Ном>", "Лоиҳаи нав"),
+
     ("cursor", None, "Touchpad — ишораҳо (gestures)"),
     ("cursor", "3 ангушт ← / →", "Workspace-и баъдӣ / пештара"),
     ("cursor", "3 ангушт ↑", "Рӯйхати ҳамаи равзанаҳо"),
@@ -79,6 +89,7 @@ HELP_ITEMS = [
     ("cursor", "4 ангушт ↑", "Fullscreen фаъол / хомӯш"),
     ("cursor", "4 ангушт ↓", "Равзанаро ба монитори дигар"),
     ("cursor", "1 / 2 / 3 ангушт tap", "Клик / клики рост / клики миёна"),
+    ("cursor", "Пахши кунҷи рост-поён", "Клики рост (тугмаи рости touchpad)"),
     ("cursor", "Super+F9 / Fn", "Touchpad хомӯш / фаъол"),
 
     ("sliders", None, "Тугмаҳои сахтафзор"),

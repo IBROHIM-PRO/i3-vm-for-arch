@@ -236,6 +236,26 @@ install_optional_configs() {
     [ -f "$REPO_DIR/alacritty/alacritty.toml" ] && copy_data_file "$REPO_DIR/alacritty/alacritty.toml" "$CONFIG_DIR/alacritty/alacritty.toml"
 }
 
+# ---- dev: short commands for projects ----------------------------------------
+
+# Small (one Python file), so it is always installed: `dev run`, `dev db`,
+# `dev push`… and `p <name>` to jump into a project. It speaks the language
+# chosen above.
+install_dev() {
+    say "Насби фармони dev (dev help)..." "Установка команды dev (dev help)..." "Installing the dev command (dev help)..."
+    copy_file "$REPO_DIR/dev/dev.py" "$HOME/.local/bin/dev"
+    copy_data_file "$REPO_DIR/dev/dev.bash" "$CONFIG_DIR/dev/dev.bash"
+    printf '%s\n' "$UI_LANG" > "$CONFIG_DIR/dev/lang"
+    local line='[ -f ~/.config/dev/dev.bash ] && . ~/.config/dev/dev.bash'
+    touch "$HOME/.bashrc"
+    grep -qxF "$line" "$HOME/.bashrc" || printf '\n%s\n' "$line" >> "$HOME/.bashrc"
+    case ":$PATH:" in
+        *":$HOME/.local/bin:"*) ;;
+        *) grep -qF '.local/bin' "$HOME/.bashrc" ||
+               printf '%s\n' 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc" ;;
+    esac
+}
+
 # ---- Neovim (LazyVim IDE) -------------------------------------------------
 
 ask_nvim() {
@@ -260,6 +280,10 @@ install_nvim() {
                unzip:unzip curl:curl gcc:gcc make:make nodejs:node npm:npm dotnet-sdk:dotnet xclip:xclip; do
         command -v "${pkg#*:}" >/dev/null || missing+=("${pkg%%:*}")
     done
+    # ASP.NET Core (Web API projects) is a separate package from dotnet-sdk.
+    if ! { command -v dotnet >/dev/null && dotnet --list-runtimes 2>/dev/null | grep -q Microsoft.AspNetCore.App; }; then
+        missing+=(aspnet-runtime aspnet-targeting-pack)
+    fi
     if [ ${#missing[@]} -gt 0 ]; then
         if command -v pacman >/dev/null; then
             say "Бастаҳо: ${missing[*]}" "Пакеты: ${missing[*]}" "Packages: ${missing[*]}"
@@ -374,6 +398,7 @@ install_translate_tools
 install_touchpad_tools
 install_i3
 install_optional_configs
+install_dev
 "$REPO_DIR/theme/apply-dark-theme.sh"
 install_bundled_wallpapers
 if [ "$INSTALL_WALLPAPERS" = true ]; then

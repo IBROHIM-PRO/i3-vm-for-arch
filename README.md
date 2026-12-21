@@ -88,7 +88,8 @@ when they are missing. Translation needs an internet connection.
 ## Touchpad
 
 `./install.sh` installs `xorg-xinput` and `touchegg` on a laptop and enables
-`touchegg.service`. Tap to click (two fingers: right click, three: middle),
+`touchegg.service`. Tap to click (two fingers: right click, three: middle);
+pressing the bottom-right corner of the pad is a right click too,
 two-finger natural scrolling, and taps are ignored while typing.
 `Super+F9` or the Fn touchpad key turns the touchpad off and on.
 
@@ -122,6 +123,27 @@ JetBrains-style keys: `F5` debug, `F9` breakpoint, `F10`/`F11` step,
 every other key; `Super+h` lists the main ones. Database connections live in
 `nvim/lua/plugins/database.lua`; `nvim/scripts/install-tools.lua` installs the
 Mason tools without opening the editor.
+
+## dev — short project commands
+
+`dev` (installed to `~/.local/bin`) finds the project around the current
+folder — a .NET solution, a Node frontend, docker compose, git — and runs the
+long commands for it, printing each one first. Messages follow the language
+chosen in the installer (`dev lang tj|ru|en`).
+
+| Command | Does |
+| --- | --- |
+| `dev` | what the project is: solution, runnable project, EF contexts, scripts, compose files |
+| `dev run` / `dev watch` | `dotnet run` (from the project folder, like Rider) or `npm run dev` |
+| `dev build` · `dev test` · `dev setup` | build, tests, restore tools/packages and `node_modules` |
+| `dev db` · `dev db add <Name>` | `dotnet ef database update` / `migrations add` with the right `--project`/`--startup-project` |
+| `dev up` · `down` · `logs` | docker compose (the `*.dev.yml` file when there is one; `prod` for the main one) |
+| `dev push "msg"` | commit all, `pull --rebase`, push (warns about secret-looking files) |
+| `dev clone owner/repo` | clone into `~/project` and set it up |
+| `dev new sln|api|lib|react|vue|next|db <Name>` | new projects; `lib`/`test` inside a solution are added to it |
+| `p <name>` | `cd` into a project in `~/project` (`p core`) |
+
+`dev help` lists everything. Projects live in `~/project` (`DEV_PROJECTS`).
 
 ## What is included
 
