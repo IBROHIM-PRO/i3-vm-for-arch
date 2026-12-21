@@ -87,24 +87,50 @@ clip_restore() {
     rm -f "$CLIP_SAVE"
 }
 
+# Keys are sent only after the user lets go of Super/Shift/Ctrl/Alt (checked
+# with XQueryKeymap). xdotool --clearmodifiers used to release them and then
+# press them again on its virtual keyboard, where nothing released them: Super
+# and Shift stayed stuck and Alt+Tab etc. stopped working until re-pressed.
+MOD_KEYS="Super_L Super_R Shift_L Shift_R Control_L Control_R Alt_L Alt_R"
+wait_mods_released() {  # up to ~1.5 s
+    python3 - <<'PY' 2>/dev/null
+import ctypes, time
+x = ctypes.cdll.LoadLibrary("libX11.so.6")
+x.XOpenDisplay.restype = ctypes.c_void_p
+d = ctypes.c_void_p(x.XOpenDisplay(None))
+codes = {x.XKeysymToKeycode(d, x.XStringToKeysym(n.encode())) for n in
+         "Super_L Super_R Shift_L Shift_R Control_L Control_R Alt_L Alt_R".split()}
+km = (ctypes.c_char * 32)()
+for _ in range(30):
+    x.XQueryKeymap(d, km)
+    if not any(km[c // 8][0] >> (c % 8) & 1 for c in codes if c):
+        break
+    time.sleep(0.05)
+PY
+}
+release_mods() { xdotool keyup $MOD_KEYS 2>/dev/null; }
+send_keys() { release_mods; xdotool key "$@"; }
+
 in_place() {  # in_place select_all(yes|no)
     local text result class i
     command -v trans >/dev/null || { notify "Тарҷума" "translate-shell насб нест: sudo pacman -S translate-shell"; exit 1; }
 
     # Terminals: Ctrl+A/Ctrl+C would move the cursor and cancel the line, so
     # send Ctrl+x t instead; bash (translate-readline.bash) translates the line.
+    trap release_mods EXIT
+    wait_mods_released
     class=$(xdotool getactivewindow getwindowclassname 2>/dev/null)
     case "$class" in
         Alacritty|kitty|XTerm|URxvt|foot|st-256color)
-            xdotool key --clearmodifiers ctrl+x t
+            send_keys ctrl+x t
             exit 0
             ;;
     esac
 
     clip_save
     clip_set ""                                   # so we can tell when the copy arrived
-    [ "$1" = yes ] && xdotool key --clearmodifiers ctrl+a
-    xdotool key --clearmodifiers ctrl+c
+    [ "$1" = yes ] && send_keys ctrl+a
+    send_keys ctrl+c
     text=""
     for i in 1 2 3 4 5 6 7 8 9 10; do
         sleep 0.05
@@ -127,7 +153,7 @@ in_place() {  # in_place select_all(yes|no)
     # The text is still selected, so pasting replaces it with the translation.
     clip_set "$result"
     sleep 0.05
-    xdotool key --clearmodifiers ctrl+v
+    send_keys ctrl+v
     sleep 0.3
     clip_restore
 }
