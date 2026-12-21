@@ -43,6 +43,28 @@ One Gruvbox Dark palette and JetBrainsMono Nerd Font everywhere: i3 borders and
 bar, i3blocks "pills", Rofi, Dunst, Alacritty, the Tk panels (`i3theme.py`) and
 a lock screen that shows the blurred current wallpaper with a lock card.
 
+## Login screen
+
+`login/` styles the LightDM GTK greeter like the GNOME/GDM login: dark
+background with the Arch Linux logo, clock in the middle of the top bar, round
+avatar, and a password field with a blue focus ring. It changes files under
+`/etc` and `/usr/share`, so it is installed separately:
+
+```bash
+sudo ./login/install-login.sh
+```
+
+The original `/etc/lightdm/lightdm-gtk-greeter.conf` is kept as `.orig`.
+
+## Wallpapers
+
+Put images (png/jpg/webp) anywhere under `~/Wallpaper-Bank/wallpapers`.
+
+| Key | Action |
+| --- | --- |
+| `Super+Shift+w` | Wallpaper picker (Enter applies; toggle auto-rotate) |
+| `Super+Ctrl+→` / `Super+Ctrl+←` | Next / previous wallpaper |
+
 ## What is included
 
 - `config` and all i3 helper scripts
