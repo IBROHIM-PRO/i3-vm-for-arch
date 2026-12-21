@@ -8,6 +8,8 @@
 #   translate.sh pick        Choose the target language (remembered; default
 #                            English). The status bar shows the current one.
 #   translate.sh status      Print the status-bar label (used by i3blocks).
+#   translate.sh text TEXT   Print TEXT translated (used by the bash binding
+#                            in translate-readline.bash for terminals).
 #
 # The user's clipboard is restored afterwards.
 set -u
@@ -50,10 +52,13 @@ in_place() {  # in_place select_all(yes|no)
     lang=$(target)
     command -v trans >/dev/null || { notify "Тарҷума" "translate-shell насб нест: sudo pacman -S translate-shell"; exit 1; }
 
+    # Terminals: Ctrl+A/Ctrl+C would move the cursor and cancel the line, so
+    # send Ctrl+x t instead; bash (translate-readline.bash) translates the line.
     class=$(xdotool getactivewindow getwindowclassname 2>/dev/null)
     case "$class" in
-        Alacritty|kitty|XTerm|URxvt)
-            notify "Тарҷума" "Дар терминал кор намекунад: матнро select кунед ва Super+Ctrl+T пахш кунед, натиҷа дар clipboard мешавад."
+        Alacritty|kitty|XTerm|URxvt|foot|st-256color)
+            xdotool key --clearmodifiers ctrl+x t
+            exit 0
             ;;
     esac
 
@@ -101,12 +106,19 @@ case "${1:-field}" in
         refresh_bar
         notify "Тарҷума → ${choice#* }" "Акнун Super+Shift+T ба ${choice#* } тарҷума мекунад."
         ;;
+    text)
+        shift
+        [ -n "${1:-}" ] || exit 0
+        result=$(translate "$(target)" "$1")
+        [ -n "$result" ] || { notify "Тарҷума нашуд" "Интернетро санҷед ва дубора кӯшиш кунед."; exit 1; }
+        printf '%s' "$result"
+        ;;
     status)
         [ "${BLOCK_BUTTON:-}" = 1 ] && setsid -f "$0" pick >/dev/null 2>&1
         echo " <span color='#8ec07c'>󰗊</span> $(target | tr '[:lower:]' '[:upper:]') "
         ;;
     *)
-        sed -n '2,14p' "$0" >&2
+        sed -n '2,16p' "$0" >&2
         exit 2
         ;;
 esac

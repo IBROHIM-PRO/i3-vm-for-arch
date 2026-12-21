@@ -70,7 +70,7 @@ install_i3() {
 
     local file
     for file in \
-        battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh volume-block.sh translate.sh \
+        battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh volume-block.sh translate.sh translate-readline.bash \
         flameshot-wrapper.sh keyboard-layout-block.py lid_handler.sh \
         lock_with_layout.sh notif-hook.sh set_wallpaper.sh start-battery-tracker.sh \
         wallpaper-daemon.sh wallpaper-next.sh wallpaper-picker.sh wallpaper-prev.sh \
@@ -78,6 +78,10 @@ install_i3() {
         battery-tracker.py notif-center.py notif-panel.py lock-image.py; do
         [ -f "$REPO_DIR/$file" ] && copy_file "$REPO_DIR/$file" "$CONFIG_DIR/i3/$file"
     done
+    # Super+Shift+t in a terminal: bash translates the typed line in place.
+    BASHRC_LINE='[ -f ~/.config/i3/translate-readline.bash ] && . ~/.config/i3/translate-readline.bash'
+    touch "$HOME/.bashrc"
+    grep -qxF "$BASHRC_LINE" "$HOME/.bashrc" || printf '\n%s\n' "$BASHRC_LINE" >> "$HOME/.bashrc"
     # pasystray is replaced by the volume pill; hide its XDG autostart entry
     # (dex --autostart would otherwise start a second tray icon).
     mkdir -p "$CONFIG_DIR/autostart"
