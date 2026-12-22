@@ -65,7 +65,20 @@ fonts and font sizes, gaps, borders, corner radius, transparency, bar position
 icon style and optionally the wallpaper. GTK apps (Thunar,
 dialogs) and folder icons follow the design; open programs do so when reopened. Built-in ones are never overwritten: changing one
 saves a copy under your own name in `~/.config/i3/themes/*.json`. The login
-screen and Neovim are not changed.
+screen is not changed.
+
+These programs follow the design too, when they are installed (`apptheme.py`):
+
+| Program | How |
+| --- | --- |
+| Telegram | Once: send yourself `~/.local/share/i3-themes/apps/telegram.tdesktop-theme`, open it in the chat and apply it |
+| JetBrains IDEs | The theme "i3 design" is selected once, while the IDE is closed; your later choice stays. The old settings are kept as `*.before-designs` |
+| Bruno | Start it from the application menu, with its Dark theme selected |
+| Neovim | The LazyVim setup below; open editors change at once |
+| btop, xterm | When reopened; a btop theme you chose yourself stays |
+
+To leave programs alone, clear "Apps and folders follow the design" in the
+installer.
 
 Designs are generated from the files `install.sh` copies, so make your own
 config edits in the repository and run it again; edits made directly in

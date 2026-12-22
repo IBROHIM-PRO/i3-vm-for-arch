@@ -216,8 +216,6 @@ def bruno(theme: dict) -> None:
 # ---- Terminal programs -------------------------------------------------------------
 
 def neovim(theme: dict) -> None:
-    if not (HOME / ".config/nvim/lua/plugins").is_dir():
-        return
     c = theme["colours"]
     g = lambda key, back="bg0h", t=0.22: "#" + "".join(
         f"{round(v * 255):02x}" for v in blend(rgb(c[back]), rgb(c[key]), t))
@@ -236,11 +234,12 @@ def neovim(theme: dict) -> None:
         info=c["blue"], hint=c["aqua"], todo=c["blue"])
     lines = "".join(f'  {k} = "{v}",\n' for k, v in colours.items())
     write_in_place(OUT / "nvim.lua", f"-- {MARK}\nreturn {{\n{lines}}}\n".encode())
+    # The colours are written even without a config: install.sh adds it later.
     spec = HOME / ".config/nvim/lua/plugins/i3-design.lua"
     source = Path(__file__).with_name("nvim-design.lua")
     if not source.is_file():
         source = Path(__file__).parent / "nvim/lua/plugins/i3-design.lua"
-    if source.is_file() and not spec.exists():
+    if source.is_file() and spec.parent.is_dir() and not spec.exists():
         shutil.copy2(source, spec)
 
 

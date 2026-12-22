@@ -27,6 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import appstyle
+import apptheme
 import pixelart
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -386,6 +387,7 @@ def apply(name: str) -> None:
         recolour_icons(mapping, theme["icons"])
         if "apps" not in skip:
             appstyle.apply(theme, CONFIG, accent(theme["colours"]))
+            apptheme.apply(theme)
         set_wallpaper(theme["wallpaper"])
         follow_live(theme["live"])
         CURRENT.write_text(name + "\n")
@@ -395,10 +397,14 @@ def reload_desktop() -> None:
     if not os.environ.get("DISPLAY"):
         return
     quiet = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    cursor = (pixelart.CURSOR_THEME
-              if all_themes()[current()]["style"] == "pixel" else "Adwaita")
+    theme = all_themes()[current()]
+    cursor = pixelart.CURSOR_THEME if theme["style"] == "pixel" else "Adwaita"
+    resources = f"Xcursor.theme: {cursor}\n"
+    if "apps" not in skipped():
+        resources += apptheme.xresources(theme)
+        apptheme.refresh_open()
     if shutil.which("xrdb"):
-        subprocess.run(["xrdb", "-merge"], input=f"Xcursor.theme: {cursor}\n",
+        subprocess.run(["xrdb", "-merge"], input=resources,
                        text=True, check=False, **quiet)
         subprocess.run(["xsetroot", "-cursor_name", "left_ptr"], check=False, **quiet)
     # restart (not reload): the bar, i3blocks and picom pick up the new files.

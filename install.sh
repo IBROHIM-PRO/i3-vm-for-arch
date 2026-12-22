@@ -298,6 +298,7 @@ install_i3() {
     # Moving wallpaper (Super+F5): needs theme.py; compiled when first started.
     copy_data_file "$REPO_DIR/theme.py" "$CONFIG_DIR/i3/theme.py"
     copy_data_file "$REPO_DIR/appstyle.py" "$CONFIG_DIR/i3/appstyle.py"
+    copy_data_file "$REPO_DIR/apptheme.py" "$CONFIG_DIR/i3/apptheme.py"
     copy_data_file "$REPO_DIR/pixelart.py" "$CONFIG_DIR/i3/pixelart.py"
     local live="$HOME/.local/share/i3-live"
     cmp -s "$REPO_DIR/live/i3-live.c" "$live/i3-live.c" ||
@@ -350,6 +351,11 @@ install_designs() {
     copy_file "$REPO_DIR/theme.py" "$CONFIG_DIR/i3/theme.py"
     copy_file "$REPO_DIR/theme-gui.py" "$CONFIG_DIR/i3/theme-gui.py"
     copy_data_file "$REPO_DIR/appstyle.py" "$CONFIG_DIR/i3/appstyle.py"
+    # Telegram, JetBrains, Bruno, Neovim and btop (apptheme.py looks for these names).
+    copy_data_file "$REPO_DIR/apptheme.py" "$CONFIG_DIR/i3/apptheme.py"
+    copy_file "$REPO_DIR/bruno-design.py" "$CONFIG_DIR/i3/bruno-design.py"
+    copy_data_file "$REPO_DIR/telegram/night.tdesktop-palette" "$CONFIG_DIR/i3/telegram-night.tdesktop-palette"
+    copy_data_file "$REPO_DIR/nvim/lua/plugins/i3-design.lua" "$CONFIG_DIR/i3/nvim-design.lua"
     # Designs must not repaint the configs you chose to keep.
     for part in bar:i3blocks/config picom:picom/picom.conf rofi:rofi/config.rasi \
                 dunst:dunst/dunstrc alacritty:alacritty/alacritty.toml; do
