@@ -88,8 +88,12 @@ class Settings(Gtk.Window):
         rows += [("Ҷойи панел", self.bar), ("Равшании равзанаи ғайрифаъол", self.opacity)]
         self.icons = Gtk.ComboBoxText()
         for style in engine.ICON_STYLES:
-            self.icons.append(style, style.split("-", 1)[1])
+            self.icons.append(style, style.split("-", 1)[-1])
         rows.append(("Услуби нишонаҳо", self.icons))
+        self.style = Gtk.ComboBoxText()
+        self.style.append("smooth", "Оддӣ")
+        self.style.append("pixel", "Пикселӣ (8-бита)")
+        rows.append(("Услуби шакл", self.style))
         chooser = Gtk.Box(spacing=8)
         self.wall_button = Gtk.Button()
         self.wall_button.connect("clicked", self.choose_wallpaper)
@@ -152,6 +156,7 @@ class Settings(Gtk.Window):
         self.opacity.set_value(theme["opacity"])
         self.set_wall(theme["wallpaper"])
         self.icons.set_active_id(theme["icons"])
+        self.style.set_active_id(theme["style"])
         own = name not in engine.THEMES
         self.name.set_text(theme["title"] if own else "")
         self.name.set_placeholder_text("" if own else "Дизайни ман")
@@ -168,6 +173,7 @@ class Settings(Gtk.Window):
             theme[key] = spin.get_value_as_int()
         theme.update(bar=self.bar.get_active_id(), wallpaper=self.wallpaper,
                      icons=self.icons.get_active_id(),
+                     style=self.style.get_active_id(),
                      opacity=round(self.opacity.get_value(), 2))
         return theme
 

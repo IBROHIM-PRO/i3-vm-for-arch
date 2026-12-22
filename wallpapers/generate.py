@@ -129,6 +129,52 @@ def matrix(out):
     img.save(out, quality=92)
 
 
+def pixel_city(out):
+    """8-bit night city for the Pixel design: drawn at 320x180, enlarged 8x."""
+    rng = random.Random(16)
+    w, h = 320, 180
+    img = Image.new("RGB", (w, h))
+    d = ImageDraw.Draw(img)
+    sky = ["#1a1c2c", "#1f2440", "#29366f", "#333c80", "#5d275d", "#8a3560", "#b13e53", "#ef7d57"]
+    band = 128 // len(sky)
+    for i, colour in enumerate(sky):
+        d.rectangle((0, i * band, w, 128 if i == len(sky) - 1 else (i + 1) * band - 1), fill=rgb(colour))
+        if i:                                   # checkerboard dither between bands
+            for x in range(0, w, 2):
+                img.putpixel((x, i * band), rgb(sky[i - 1]))
+                img.putpixel((x + 1, i * band + 1), rgb(sky[i - 1]))
+    for _ in range(140):
+        x, y = rng.randrange(w), rng.randrange(62)
+        img.putpixel((x, y), rgb(rng.choice(("#f4f4f4", "#94b0c2", "#73eff7"))))
+    d.ellipse((236, 20, 262, 46), fill=rgb("#ffcd75"))
+    for box in ((242, 27, 246, 30), (252, 36, 256, 40), (249, 24, 251, 26)):
+        d.rectangle(box, fill=rgb("#ef7d57"))
+    for colour, low, high, lit in (("#29366f", 30, 62, 0.0), ("#21243a", 22, 52, 0.12),
+                                   ("#1a1c2c", 10, 34, 0.22)):
+        x = -4
+        while x < w:
+            width, top = rng.randrange(12, 28), 134 - rng.randrange(low, high)
+            d.rectangle((x, top, x + width, 134), fill=rgb(colour))
+            if rng.random() < 0.3:
+                d.rectangle((x + width // 2, top - 6, x + width // 2, top), fill=rgb(colour))
+            for wy in range(top + 3, 130, 5):
+                for wx in range(x + 2, x + width - 2, 4):
+                    if rng.random() < lit:
+                        d.rectangle((wx, wy, wx + 1, wy + 1),
+                                    fill=rgb(rng.choice(("#ffcd75", "#ffcd75", "#73eff7", "#a7f070"))))
+            x += width + rng.randrange(1, 4)
+    d.rectangle((0, 135, w, h), fill=rgb("#1a1c2c"))
+    for y in range(137, h, 3):                  # reflections on the water
+        for _ in range(16):
+            x = rng.randrange(w)
+            d.line((x, y, x + rng.randrange(2, 9), y),
+                   fill=rgb(rng.choice(("#29366f", "#29366f", "#3b5dc9", "#5d275d"))))
+    for y in range(138, 176, 4):
+        half = max(2, 12 - (y - 138) // 4)
+        d.line((249 - half, y, 249 + half, y), fill=rgb("#ffcd75"))
+    img.resize((w * 8, h * 8), Image.NEAREST).save(out, optimize=True)
+
+
 def main():
     dest = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
     dest.mkdir(parents=True, exist_ok=True)
@@ -136,6 +182,7 @@ def main():
     waves(dest / "gruvbox-waves.jpg")
     aurora(dest / "gruvbox-aurora.jpg")
     matrix(dest / "hacker-matrix.jpg")
+    pixel_city(dest / "pixel-city.png")
     print(f"Wallpapers written to {dest}")
 
 

@@ -104,7 +104,7 @@ ask_language() {
 }
 
 # The parts chosen in the menu; everything except the extras by default.
-PARTS="bar rofi dunst picom alacritty touchegg designs apps dev translate touchpad"
+PARTS="bar rofi dunst picom alacritty touchegg designs apps dev translate touchpad pixelfont"
 want() { [[ " $PARTS " == *" $1 "* ]]; }
 
 # Menus: what to install, then which design.
@@ -120,6 +120,7 @@ choose() {
     item picom 1 "$(tr3 "Шаффофӣ ва соя (picom)" "Прозрачность и тени (picom)" "Transparency and shadows (picom)")"
     item alacritty 1 "$(tr3 "Терминали Alacritty" "Терминал Alacritty" "Alacritty terminal")"
     item designs 1 "$(tr3 "Дизайнҳо ва танзимоти онҳо (Super+F3)" "Дизайны и их настройки (Super+F3)" "Designs and their settings (Super+F3)")"
+    item pixelfont 1 "$(tr3 "Шрифти пикселӣ Departure Mono (барои дизайни Pixel)" "Пиксельный шрифт Departure Mono (для дизайна Pixel)" "Departure Mono pixel font (for the Pixel design)")"
     item apps 1 "$(tr3 "Барномаҳо ва папкаҳо бо ранги дизайн" "Программы и папки в цветах дизайна" "Apps and folders follow the design")"
     item dev 1 "$(tr3 "Фармони dev барои лоиҳаҳо" "Команда dev для проектов" "The dev command for projects")"
     item translate 1 "$(tr3 "Тарҷума (Super+Shift+t)" "Перевод (Super+Shift+t)" "Translator (Super+Shift+t)")"
@@ -308,8 +309,33 @@ install_optional_configs() {
     done
 }
 
+# Departure Mono (SIL OFL), patched with Nerd Font glyphs; drawn without smoothing.
+install_pixel_font() {
+    local dest="$HOME/.local/share/fonts/DepartureMono" tmp
+    if [ ! -f "$dest/DepartureMonoNerdFont-Regular.otf" ]; then
+        say "Зеркашии шрифти пикселӣ..." "Загрузка пиксельного шрифта..." "Downloading the pixel font..."
+        tmp=$(mktemp -d) || return 0
+        if curl -fsSL -o "$tmp/font.zip" https://github.com/ryanoasis/nerd-fonts/releases/latest/download/DepartureMono.zip &&
+           python3 -m zipfile -e "$tmp/font.zip" "$tmp/out"; then
+            mkdir -p "$dest"
+            install -m644 "$tmp"/out/*.otf "$tmp/out/LICENSE" "$dest/"
+            fc-cache -f "$dest"
+        else
+            warn "Шрифти пикселӣ зеркашӣ нашуд." "Не удалось загрузить пиксельный шрифт." \
+                 "Could not download the pixel font."
+        fi
+        case "$tmp" in /tmp/?*) rm -r -- "$tmp" ;; esac
+    fi
+}
+
 install_designs() {
-    local skip=() part
+    local skip=() part file
+    mkdir -p "$HOME/.local/share/i3-icons/styles/Pixel"
+    for file in "$REPO_DIR"/icons/pixel/*.svg; do
+        install -m644 "$file" "$HOME/.local/share/i3-icons/styles/Pixel/"
+    done
+    copy_data_file "$REPO_DIR/fontconfig/50-i3-pixel-font.conf" "$CONFIG_DIR/fontconfig/conf.d/50-i3-pixel-font.conf"
+    copy_data_file "$REPO_DIR/pixelart.py" "$CONFIG_DIR/i3/pixelart.py"
     copy_file "$REPO_DIR/theme.py" "$CONFIG_DIR/i3/theme.py"
     copy_file "$REPO_DIR/theme-gui.py" "$CONFIG_DIR/i3/theme-gui.py"
     copy_data_file "$REPO_DIR/appstyle.py" "$CONFIG_DIR/i3/appstyle.py"
@@ -420,7 +446,7 @@ install_nvim() {
 install_bundled_wallpapers() {
     local dest="$HOME/.local/share/i3-wallpapers" file
     mkdir -p "$dest"
-    for file in "$REPO_DIR"/wallpapers/*.jpg; do
+    for file in "$REPO_DIR"/wallpapers/*.jpg "$REPO_DIR"/wallpapers/*.png; do
         [ -f "$file" ] && install -m644 "$file" "$dest/"
     done
 }
@@ -468,6 +494,7 @@ install_optional_configs
 if want dev; then install_dev; fi
 if want apps; then "$REPO_DIR/theme/apply-dark-theme.sh"; fi
 install_bundled_wallpapers
+if want pixelfont; then install_pixel_font; fi
 if [ "$INSTALL_WALLPAPERS" = true ]; then
     install_wallpapers
 else

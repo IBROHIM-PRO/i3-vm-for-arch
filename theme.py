@@ -27,6 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import appstyle
+import pixelart
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 SHARE = Path.home() / ".local/share/i3-themes"
@@ -36,7 +37,9 @@ CURRENT = CONFIG / "i3/theme"
 USER_DIR = CONFIG / "i3/themes"
 BASE_FONT = "JetBrainsMono Nerd Font"
 SKIP = SHARE / "skip.json"      # parts install.sh was told not to touch
-ICON_STYLES = ("1-Light", "2-Regular", "3-Filled", "4-Duotone", "5-Duotone Line")
+ICON_STYLES = ("1-Light", "2-Regular", "3-Filled", "4-Duotone", "5-Duotone Line", "Pixel")
+PIXEL_FONT = "DepartureMono Nerd Font"
+ICON_SIZES = (16, 20, 24, 32, 48, 64, 96, 128)
 
 # Installed files (under ~/.config) that carry colours or layout.
 FILES = [
@@ -108,13 +111,24 @@ THEMES = {
         gaps_in=10, gaps_out=6, border=2, radius=0, bar="top", opacity=0.90,
         font_size=11, term_size=12, icons="2-Regular",
         wallpaper=str(Path.home() / ".local/share/i3-wallpapers/hacker-matrix.jpg")),
+    # 8-bit: the Sweetie 16 pixel-art palette, a pixel font without smoothing,
+    # thick square frames, hard shadows, pixel icons, cursor and wallpaper.
+    "pixel": dict(
+        title="Pixel — услуби бозиҳои 8-бита",
+        colours=palette("1a1c2c 21243a 333c57 566c86 6b819c f4f4f4 d5dde5 94b0c2 6d86a3 "
+                        "e6536b a7f070 ffcd75 41a6f6 c56cc5 73eff7 ef7d57"),
+        gaps_in=12, gaps_out=8, border=4, radius=0, bar="top", opacity=1.0,
+        font=PIXEL_FONT, term_font=PIXEL_FONT, font_size=12, term_size=13,
+        icons="Pixel", style="pixel",
+        wallpaper=str(Path.home() / ".local/share/i3-wallpapers/pixel-city.png")),
 }
 
 
 # What a design may set besides its colours, with the values of the repository.
 DEFAULTS = dict(font=BASE_FONT, font_size=10, term_font=BASE_FONT, term_size=11,
                 gaps_in=8, gaps_out=4, border=2, radius=8, bar="top",
-                opacity=0.92, wallpaper="", icons="4-Duotone")
+                opacity=0.92, wallpaper="", icons="4-Duotone",
+                style="smooth")
 LIMITS = dict(font_size=(7, 20), term_size=(7, 32), gaps_in=(0, 60),
               gaps_out=(0, 60), border=(0, 10), radius=(0, 30), opacity=(0.5, 1.0))
 
@@ -138,6 +152,7 @@ def clean(data: dict) -> dict:
         theme[key] = name or BASE_FONT
     theme["bar"] = "bottom" if data.get("bar") == "bottom" else "top"
     theme["icons"] = data.get("icons") if data.get("icons") in ICON_STYLES else DEFAULTS["icons"]
+    theme["style"] = "pixel" if data.get("style") == "pixel" else "smooth"
     theme["wallpaper"] = str(data.get("wallpaper") or "")
     return theme
 
@@ -216,6 +231,32 @@ def layout(name: str, text: str, theme: dict) -> str:
     elif name in ("rofi/config.rasi", "i3/i3theme.py"):
         sub(r"(border-radius: )14(?=px)", radius + 6 if radius else 0)
         sub(r"(border-radius: )10(?=px)", radius + 2 if radius else 0)
+    if theme["style"] == "pixel":
+        text = squared(name, text)
+    return text
+
+
+def squared(name: str, text: str) -> str:
+    """Pixel style: thick square frames and hard, unblurred shadows."""
+    def sub(pattern: str, value) -> None:
+        nonlocal text
+        text = re.sub(pattern, lambda m: f"{m.group(1)}{value}", text, flags=re.M)
+
+    if name == "picom/picom.conf":
+        sub(r"^(shadow-radius = )\d+", 0)
+        sub(r"^(shadow-offset-[xy] = )-?\d+", 6)
+        sub(r"^(shadow-opacity = )[\d.]+", 0.7)
+        sub(r"^(fading = )\w+", "false")
+    elif name == "dunst/dunstrc":
+        sub(r"^(\s*frame_width = )\d+", 4)
+        sub(r"^(\s*progress_bar_corner_radius = )\d+", 0)
+        sub(r"^(\s*icon_corner_radius = )\d+", 0)
+    elif name in ("rofi/config.rasi", "i3/i3theme.py"):
+        sub(r"(\bborder: )2(?=px)", 4)
+        sub(r"(border: 0 0 0 )3(?=px)", 8)
+    elif name == "i3blocks/config":
+        sub(r"^(border_(?:top|left|right)=)\d+", 2)
+        sub(r"^(border_bottom=)\d+", 4)
     return text
 
 
@@ -236,6 +277,15 @@ def skipped() -> list:
 
 def snapshot(icons: bool = False, skip: list | None = None) -> None:
     SHARE.mkdir(parents=True, exist_ok=True)
+    if icons:                                   # freshly built, so Gruvbox
+        if (ICONS / "svg").is_dir():
+            shutil.copytree(ICONS / "svg", BASE / "icons", dirs_exist_ok=True)
+            (SHARE / "icons-state").write_text("")
+        return
+    # A repainted config must never become the base of all designs.
+    installed = CONFIG / "i3/config"
+    if installed.is_file() and GRUVBOX["blue"] not in installed.read_text():
+        sys.exit("Not the repository's files (already repainted): run ./install.sh.")
     if skip is not None:
         SKIP.write_text(json.dumps(skip))
     for name in FILES:
@@ -243,30 +293,35 @@ def snapshot(icons: bool = False, skip: list | None = None) -> None:
         if source.is_file() and name not in skipped():
             (BASE / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, BASE / name)
-    if icons and (ICONS / "svg").is_dir():      # freshly built, so Gruvbox
-        shutil.copytree(ICONS / "svg", BASE / "icons", dirs_exist_ok=True)
-        (SHARE / "icons-state").write_text("")
 
 
 def recolour_icons(mapping: dict, style: str) -> None:
-    """Icons are optional; repaint them in the design's style and colours."""
+    """Paint the UI icons in the design's style and colours.
+
+    "Pixel" ships with the repository; the other styles need the icon pack
+    that icons/build-icons.py was given.
+    """
     base, state = BASE / "icons", SHARE / "icons-state"
-    if not (ICONS / "svg").is_dir() or not shutil.which("rsvg-convert"):
+    styled = ICONS / "styles" / style
+    if not base.is_dir() and (ICONS / "svg").is_dir() and not state.is_file():
+        shutil.copytree(ICONS / "svg", base)    # the pack's icons, untouched
+    source_dir = styled if styled.is_dir() else base
+    if not source_dir.is_dir():
+        source_dir = ICONS / "styles/Pixel"
+    if not source_dir.is_dir() or not shutil.which("rsvg-convert"):
         return
-    wanted = json.dumps([style, mapping], sort_keys=True)
-    if not base.is_dir():
-        shutil.copytree(ICONS / "svg", base)
-    elif state.is_file() and state.read_text() == wanted:
+    wanted = json.dumps([str(source_dir), mapping], sort_keys=True)
+    if state.is_file() and state.read_text() == wanted:
         return
-    if (ICONS / "styles" / style).is_dir():     # all styles, built by build-icons.py
-        base = ICONS / "styles" / style
-    sizes = [d for d in ICONS.iterdir() if d.name.isdigit()]
+    for folder in ("svg", *map(str, ICON_SIZES)):
+        (ICONS / folder).mkdir(parents=True, exist_ok=True)
     jobs = []
-    for source in base.glob("*.svg"):
+    for source in source_dir.glob("*.svg"):
         target = ICONS / "svg" / source.name
         target.write_text(recolour(source.read_text(), mapping))
-        jobs += [["rsvg-convert", "-w", d.name, "-h", d.name,
-                  "-o", str(d / f"{source.stem}.png"), str(target)] for d in sizes]
+        jobs += [["rsvg-convert", "-w", str(size), "-h", str(size), "-o",
+                  str(ICONS / str(size) / f"{source.stem}.png"), str(target)]
+                 for size in ICON_SIZES]
     with ThreadPoolExecutor() as pool:
         list(pool.map(lambda job: subprocess.run(job, check=False), jobs))
     state.write_text(wanted)
@@ -306,9 +361,20 @@ def reload_desktop() -> None:
     if not os.environ.get("DISPLAY"):
         return
     quiet = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    cursor = (pixelart.CURSOR_THEME
+              if all_themes()[current()]["style"] == "pixel" else "Adwaita")
+    if shutil.which("xrdb"):
+        subprocess.run(["xrdb", "-merge"], input=f"Xcursor.theme: {cursor}\n",
+                       text=True, check=False, **quiet)
+        subprocess.run(["xsetroot", "-cursor_name", "left_ptr"], check=False, **quiet)
     # restart (not reload): the bar, i3blocks and picom pick up the new files.
     subprocess.run(["i3-msg", "restart"], check=False, **quiet)
     subprocess.run(["pkill", "-x", "dunst"], check=False)
+    # The new one exits at once while the old one still owns the D-Bus name.
+    for _ in range(40):
+        if subprocess.run(["pgrep", "-x", "dunst"], check=False, **quiet).returncode:
+            break
+        time.sleep(0.05)
     if shutil.which("dunst"):
         subprocess.Popen(["dunst"], start_new_session=True, **quiet)
 

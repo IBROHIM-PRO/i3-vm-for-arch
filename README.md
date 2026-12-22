@@ -55,9 +55,12 @@ Electron, and `QT_QPA_PLATFORMTHEME=gtk3` for Qt apps (from the next login).
 | `Super+Shift+F3` / `Super+Alt+F3` | Next / previous design |
 | `Super+Ctrl+F3` | Settings window: edit and create your own designs |
 
-Eight designs are built in: `gruvbox` (default), `catppuccin`, `nord`,
+Nine designs are built in: `gruvbox` (default), `catppuccin`, `nord`,
 `tokyonight`, `dracula`, `everforest`, `sharp` and `hacker` (with its
-own wallpaper, which switches auto-rotation off). A design sets the colours,
+own wallpaper, which switches auto-rotation off), plus `pixel`: an 8-bit look
+with the Departure Mono pixel font (no smoothing), thick square frames, hard
+shadows and its own pixel icons, mouse cursor and wallpaper. The pixel icons
+are [pixelarticons](https://github.com/halfmage/pixelarticons) (MIT). A design sets the colours,
 fonts and font sizes, gaps, borders, corner radius, transparency, bar position
 icon style and optionally the wallpaper. GTK apps (Thunar,
 dialogs) and folder icons follow the design; open programs do so when reopened. Built-in ones are never overwritten: changing one
