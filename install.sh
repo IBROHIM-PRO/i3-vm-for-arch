@@ -183,8 +183,9 @@ install_dependencies() {
         xorg-xrandr xorg-xdpyinfo xorg-xsetroot xss-lock picom dunst \
         network-manager-applet blueman brightnessctl gtk3 python-gobject \
         pipewire wireplumber libpulse python python-pillow tk \
-        xdotool xorg-xprop ffmpeg gxkb dex polkit-gnome libnotify librsvg \
+        xdotool xorg-xprop ffmpeg dex polkit-gnome libnotify librsvg \
         bluez-utils wireless_tools thunar pavucontrol translate-shell xclip xorg-xinput touchegg \
+        gcc libglvnd mesa libx11 libxext libxrandr \
         ttf-liberation ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols noto-fonts
 }
 
@@ -279,7 +280,7 @@ install_i3() {
         flameshot-wrapper.sh keyboard-layout-block.py lid_handler.sh \
         lock_with_layout.sh notif-hook.sh set_wallpaper.sh start-battery-tracker.sh \
         wallpaper-daemon.sh wallpaper-next.sh wallpaper-picker.sh wallpaper-prev.sh \
-        wallpaper-gui.py help_rofi.py help_overlay.py battery-rofi.py \
+        wallpaper-gui.py wallpaper-picker.py live-wallpaper.py help_rofi.py help_overlay.py battery-rofi.py \
         battery-tracker.py notif-center.py notif-panel.py lock-image.py; do
         [ -f "$REPO_DIR/$file" ] && copy_file "$REPO_DIR/$file" "$CONFIG_DIR/i3/$file"
     done
@@ -294,6 +295,16 @@ install_i3() {
         > "$CONFIG_DIR/autostart/pasystray.desktop"
     # Shared palette/icon helper imported by the Python scripts.
     copy_data_file "$REPO_DIR/i3theme.py" "$CONFIG_DIR/i3/i3theme.py"
+    # Moving wallpaper (Super+F5): needs theme.py; compiled when first started.
+    copy_data_file "$REPO_DIR/theme.py" "$CONFIG_DIR/i3/theme.py"
+    copy_data_file "$REPO_DIR/appstyle.py" "$CONFIG_DIR/i3/appstyle.py"
+    copy_data_file "$REPO_DIR/pixelart.py" "$CONFIG_DIR/i3/pixelart.py"
+    local live="$HOME/.local/share/i3-live"
+    cmp -s "$REPO_DIR/live/i3-live.c" "$live/i3-live.c" ||
+        copy_data_file "$REPO_DIR/live/i3-live.c" "$live/i3-live.c"
+    for file in "$REPO_DIR"/live/scenes/*.glsl; do
+        copy_data_file "$file" "$live/scenes/${file##*/}"
+    done
 }
 
 install_icons() {
@@ -449,6 +460,7 @@ install_bundled_wallpapers() {
     for file in "$REPO_DIR"/wallpapers/*.jpg "$REPO_DIR"/wallpapers/*.png; do
         [ -f "$file" ] && install -m644 "$file" "$dest/"
     done
+    copy_data_file "$REPO_DIR/wallpapers/categories.tsv" "$dest/categories.tsv"
 }
 
 install_wallpapers() {

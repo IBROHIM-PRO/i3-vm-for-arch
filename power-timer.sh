@@ -228,8 +228,8 @@ rofi_menu() {  # rofi_menu PROMPT MESSAGE [rofi options...] < rows
     shift 2
     rofi -dmenu -i -normal-window -p "$prompt" -mesg "$mesg" "$@" \
         -kb-cancel "Escape,Super+F4" \
-        -theme-str 'window { width: 460px; border-color: #fb4934; } listview { lines: 9; }' \
-        -theme-str 'prompt { text-color: #fb4934; }'
+        -theme-str 'window { width: 460px; border-color: #8ec07c; } listview { lines: 9; }' \
+        -theme-str 'prompt { text-color: #8ec07c; }'
 }
 
 pick() {

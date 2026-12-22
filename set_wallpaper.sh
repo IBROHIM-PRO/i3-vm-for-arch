@@ -7,6 +7,7 @@ for _d in "$HOME/Wallpaper-Bank/wallpapers" "$HOME/.local/share/i3-wallpapers"; 
     [ -d "$_d" ] && WALLPAPER_DIRS+=("$_d")
 done
 CURRENT_FILE="$HOME/.config/i3/current-wallpaper"
+LIVE="$HOME/.config/i3/live-wallpaper.py"   # заминаи ҳаракаткунанда, болои расм
 FEHBG_FILE="$HOME/.fehbg"
 
 # 1. Санҷиши мавҷудияти папкаи обоиҳо
@@ -21,6 +22,7 @@ if [ -f "$CURRENT_FILE" ]; then
     if [ -f "$WP" ]; then
         # Set wallpaper and create .fehbg file
         feh --bg-scale "$WP"
+        [ -x "$LIVE" ] && "$LIVE" restore
         exit 0
     fi
 fi
@@ -37,6 +39,7 @@ if [ -n "$WP" ]; then
     # Set wallpaper and create .fehbg file
     feh --bg-scale "$WP"
     echo "$WP" > "$CURRENT_FILE"
+    if [ -x "$LIVE" ]; then "$LIVE" restore; fi
 else
     echo "Дар папка ягон файл ёфт нашуд."
     exit 1

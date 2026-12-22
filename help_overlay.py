@@ -49,6 +49,7 @@ KEYBINDINGS = [
     ("Super+Shift+w", "Wallpaper GUI"),
     ("Super+Ctrl+→", "Next wallpaper"),
     ("Super+Ctrl+←", "Previous wallpaper"),
+    ("Super+F5 / Shift+F5", "Moving wallpaper: pick / on-off"),
     
     # Volume Keys
     ("XF86AudioRaiseVolume", "Volume up 5%"),
@@ -295,6 +296,7 @@ def create_help_overlay():
         ("Super+Shift+w", "Wallpaper GUI"),
         ("Super+Ctrl+→", "Next wallpaper"),
         ("Super+Ctrl+←", "Previous wallpaper"),
+        ("Super+F5 / Shift+F5", "Moving wallpaper: pick / on-off"),
     ]
     
     for key, desc in app_keys:

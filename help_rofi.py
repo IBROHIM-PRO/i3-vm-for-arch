@@ -41,8 +41,9 @@ HELP_ITEMS = [
     ("camera", None, "Скриншот ва wallpaper"),
     ("camera", "Print", "Монитори зери cursor → clipboard"),
     ("crop", "Super+Print / Shift+s", "Интихоб дар монитори зери cursor"),
-    ("images", "Super+Shift+w", "Wallpaper picker"),
+    ("images", "Super+Shift+w", "Wallpaper: расм ва ҳаракаткунанда, филтр бо Ctrl+→ / ←"),
     ("shuffle", "Super+Ctrl+→ / ←", "Wallpaper next / previous"),
+    ("images", "Super+F5 / Shift+F5", "Заминаи ҳаракаткунанда: интихоб / хомӯш-фаъол"),
 
     ("bell", None, "Панелҳо ва система"),
     ("battery-good", "Super+F2", "Омори батарея"),

@@ -120,6 +120,8 @@ def make_thumb(src: Path) -> Image.Image:
 def set_wallpaper(path: Path):
     subprocess.Popen(["feh", "--bg-scale", "--no-fehbg", str(path)])
     CURRENT_FILE.write_text(str(path))
+    # Show the picture, not the moving wallpaper.
+    subprocess.Popen([str(Path.home() / ".config/i3/live-wallpaper.py"), "static"])
 
 
 def get_current():

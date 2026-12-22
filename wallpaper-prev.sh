@@ -23,3 +23,4 @@ done
 PREV=$(( (IDX - 1 + TOTAL) % TOTAL ))
 feh --bg-scale --no-fehbg "${ALL_WALLS[$PREV]}"
 echo "${ALL_WALLS[$PREV]}" > "$CURRENT_FILE"
+"$HOME/.config/i3/live-wallpaper.py" static   # show the picture, not the moving one

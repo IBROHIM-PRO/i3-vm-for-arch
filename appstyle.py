@@ -103,23 +103,58 @@ scrollbar slider {{ border-radius: 0; min-width: 10px; min-height: 10px; }}
 """
 
 
-def write_icons(c: dict, radius: int, pixel: bool = False) -> None:
+# Tray icons (Wi-Fi, Bluetooth, Flameshot) redrawn in one colour, like the bar.
+TRAY = ("nm-*", "blueman-tray", "blueman-active", "blueman-disabled", "flameshot-tray",
+        "org.flameshot.Flameshot-tray")
+TRAY_SIZE = 48
+
+
+def write_tray_icons(root: Path, dark: str, accent: str) -> None:
+    from PIL import Image, ImageOps
+
+    folder = root / "48x48/status"
+    folder.mkdir(parents=True, exist_ok=True)
+    best = {}                                   # icon name → its largest PNG
+    for pattern in TRAY:
+        for path in Path("/usr/share/icons/hicolor").glob(f"*/*/{pattern}.png"):
+            size = path.parts[-3].split("x")[0]
+            if size.isdigit() and int(size) > best.get(path.stem, (0,))[0]:
+                best[path.stem] = (int(size), path)
+    for name, (_, path) in best.items():
+        try:
+            with Image.open(path) as image:
+                image = image.convert("RGBA")
+        except OSError:
+            continue
+        alpha = image.getchannel("A")
+        # Shades only: the brightest part of the icon gets the full accent.
+        grey = ImageOps.autocontrast(image.convert("L"), mask=alpha.point(lambda a: a > 40 and 255))
+        if grey.getextrema()[0] == grey.getextrema()[1]:
+            grey = Image.new("L", image.size, 255)
+        tinted = ImageOps.colorize(grey, mix(dark, accent, 0.35), accent)
+        tinted.putalpha(alpha)
+        tinted.resize((TRAY_SIZE, TRAY_SIZE), Image.Resampling.LANCZOS).save(folder / f"{name}.png")
+
+
+def write_icons(c: dict, radius: int, pixel: bool = False, accent: str = "") -> None:
     root = Path.home() / ".local/share/icons" / ICON_THEME
     places = root / "scalable/places"
     places.mkdir(parents=True, exist_ok=True)
     for name, emblem in EMBLEMS.items():
         (places / f"{name}.svg").write_text(
             pixelart.folder_svg(c, bool(emblem)) if pixel else folder_svg(c, radius, emblem))
+    write_tray_icons(root, c["bg0h"], accent or c["blue"])
     (root / "index.theme").write_text(
         "[Icon Theme]\nName=i3 design\nComment=Folders in the colours of the current design\n"
-        "Inherits=Adwaita,hicolor\nDirectories=scalable/places\n\n"
+        "Inherits=Adwaita,hicolor\nDirectories=scalable/places,48x48/status\n\n"
+        "[48x48/status]\nSize=48\nMinSize=8\nMaxSize=512\nType=Scalable\nContext=Status\n\n"
         "[scalable/places]\nSize=64\nMinSize=16\nMaxSize=512\nType=Scalable\nContext=Places\n")
 
 
-def apply(theme: dict, config: Path) -> None:
+def apply(theme: dict, config: Path, accent: str = "") -> None:
     colours, radius = theme["colours"], theme["radius"]
     pixel = theme["style"] == "pixel"
-    write_icons(colours, radius, pixel)
+    write_icons(colours, radius, pixel, accent)
     if pixel:
         pixelart.write_cursors(colours)
     # GTK reads these from settings.ini; only the pixel style changes the font.

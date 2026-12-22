@@ -71,44 +71,44 @@ SHADES = {"#cc241d": "red", "#98971a": "green", "#d79921": "yellow",
 THEMES = {
     "gruvbox": dict(
         title="Gruvbox — гарм, классикӣ (аслӣ)", colours=GRUVBOX,
-        gaps_in=8, gaps_out=4, border=2, radius=8, bar="top", opacity=0.92),
+        live="waves", gaps_in=8, gaps_out=4, border=2, radius=8, bar="top", opacity=0.92),
     "catppuccin": dict(
         title="Catppuccin Mocha — мулоим, кунҷҳои гирд",
         colours=palette("11111b 1e1e2e 313244 45475a 585b70 cdd6f4 bac2de a6adc8 7f849c "
                         "f38ba8 a6e3a1 f9e2af 89b4fa cba6f7 94e2d5 fab387"),
-        gaps_in=12, gaps_out=8, border=2, radius=14, bar="top", opacity=0.90),
+        live="aurora", gaps_in=12, gaps_out=8, border=2, radius=14, bar="top", opacity=0.90),
     "nord": dict(
         title="Nord — хунук, тоза, панел дар поён",
         colours=palette("242933 2e3440 3b4252 434c5e 4c566a eceff4 e5e9f0 d8dee9 7b88a1 "
                         "bf616a a3be8c ebcb8b 88c0d0 b48ead 8fbcbb d08770"),
-        gaps_in=6, gaps_out=2, border=2, radius=4, bar="bottom", opacity=0.95),
+        live="snow", gaps_in=6, gaps_out=2, border=2, radius=4, bar="bottom", opacity=0.95),
     "tokyonight": dict(
         title="Tokyo Night — кабуди шабона",
         colours=palette("16161e 1a1b26 292e42 3b4261 545c7e c0caf5 a9b1d6 9aa5ce 737aa2 "
                         "f7768e 9ece6a e0af68 7aa2f7 bb9af7 7dcfff ff9e64"),
-        gaps_in=10, gaps_out=6, border=3, radius=10, bar="top", opacity=0.90),
+        live="city", gaps_in=10, gaps_out=6, border=3, radius=10, bar="top", opacity=0.90),
     "dracula": dict(
         title="Dracula — бунафш, равшанранг",
         colours=palette("21222c 282a36 343746 44475a 565970 f8f8f2 e2e2dc bfbfbf 6272a4 "
                         "ff5555 50fa7b f1fa8c bd93f9 ff79c6 8be9fd ffb86c"),
-        gaps_in=8, gaps_out=4, border=3, radius=12, bar="top", opacity=0.92),
+        live="synthwave", gaps_in=8, gaps_out=4, border=3, radius=12, bar="top", opacity=0.92),
     "everforest": dict(
         title="Everforest — сабзи ором, фосилаҳои калон",
         colours=palette("232a2e 2d353b 343f44 3d484d 475258 d3c6aa c5b99e 9da9a0 859289 "
                         "e67e80 a7c080 dbbc7f 7fbbb3 d699b6 83c092 e69875"),
-        gaps_in=16, gaps_out=12, border=2, radius=10, bar="bottom", opacity=0.94),
+        live="fireflies", gaps_in=16, gaps_out=12, border=2, radius=10, bar="bottom", opacity=0.94),
     "sharp": dict(
         title="Sharp — сиёҳ, бе фосила ва бе кунҷи гирд",
         colours=palette("000000 0d0d0d 1c1c1c 303030 444444 e4e4e4 cfcfcf a8a8a8 767676 "
                         "ff5f5f 87d787 ffd75f 5fafff d787ff 5fd7d7 ffaf5f"),
-        gaps_in=0, gaps_out=0, border=1, radius=0, bar="top", opacity=1.0),
+        live="stars", gaps_in=0, gaps_out=0, border=1, radius=0, bar="top", opacity=1.0),
     # Phosphor green on near-black. Body text is paler than the accent so that
     # long sessions stay readable; red and amber keep warnings distinct.
     "hacker": dict(
         title="Hacker — сабзи Matrix, сиёҳ, кунҷҳои тез",
         colours=palette("050805 0a0f0a 101a10 1c3320 2a4d30 b6f2c0 93d6a0 74ad80 55805e "
                         "ff4d5a 39ff7a d9f25c 22d66b 5ce0c0 4dffc3 ffb000"),
-        gaps_in=10, gaps_out=6, border=2, radius=0, bar="top", opacity=0.90,
+        live="matrix", gaps_in=10, gaps_out=6, border=2, radius=0, bar="top", opacity=0.90,
         font_size=11, term_size=12, icons="2-Regular",
         wallpaper=str(Path.home() / ".local/share/i3-wallpapers/hacker-matrix.jpg")),
     # 8-bit: the Sweetie 16 pixel-art palette, a pixel font without smoothing,
@@ -117,7 +117,7 @@ THEMES = {
         title="Pixel — услуби бозиҳои 8-бита",
         colours=palette("1a1c2c 21243a 333c57 566c86 6b819c f4f4f4 d5dde5 94b0c2 6d86a3 "
                         "e6536b a7f070 ffcd75 41a6f6 c56cc5 73eff7 ef7d57"),
-        gaps_in=12, gaps_out=8, border=4, radius=0, bar="top", opacity=1.0,
+        live="city", gaps_in=12, gaps_out=8, border=4, radius=0, bar="top", opacity=1.0,
         font=PIXEL_FONT, term_font=PIXEL_FONT, font_size=12, term_size=13,
         icons="Pixel", style="pixel",
         wallpaper=str(Path.home() / ".local/share/i3-wallpapers/pixel-city.png")),
@@ -128,7 +128,7 @@ THEMES = {
 DEFAULTS = dict(font=BASE_FONT, font_size=10, term_font=BASE_FONT, term_size=11,
                 gaps_in=8, gaps_out=4, border=2, radius=8, bar="top",
                 opacity=0.92, wallpaper="", icons="4-Duotone",
-                style="smooth")
+                style="smooth", live="")     # live: a scene of live-wallpaper.py
 LIMITS = dict(font_size=(7, 20), term_size=(7, 32), gaps_in=(0, 60),
               gaps_out=(0, 60), border=(0, 10), radius=(0, 30), opacity=(0.5, 1.0))
 
@@ -154,6 +154,7 @@ def clean(data: dict) -> dict:
     theme["icons"] = data.get("icons") if data.get("icons") in ICON_STYLES else DEFAULTS["icons"]
     theme["style"] = "pixel" if data.get("style") == "pixel" else "smooth"
     theme["wallpaper"] = str(data.get("wallpaper") or "")
+    theme["live"] = re.sub(r"[^\w-]", "", str(data.get("live") or ""))
     return theme
 
 
@@ -185,6 +186,29 @@ def save(theme: dict) -> str:
 def delete(name: str) -> None:
     if name not in THEMES:
         (USER_DIR / f"{name}.json").unlink(missing_ok=True)
+
+
+# The status bar uses one colour per design; red is kept for warnings only.
+BAR_FILES = {"i3blocks/config", "i3/battery-block.py", "i3/battery-block.sh",
+             "i3/bluetooth-block.sh", "i3/volume-block.sh", "i3/translate.sh",
+             "i3/power-timer.sh", "i3/keyboard-layout-block.py"}
+
+
+def accent(colours: dict) -> str:
+    """The design's main colour, or its text colour when that is too dark to read."""
+    def light(colour: str) -> float:
+        parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = (p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    low, high = sorted((light(colours["blue"]), light(colours["bg0h"])))
+    return colours["blue"] if (high + 0.05) / (low + 0.05) >= 3 else colours["fg"]
+
+
+def one_colour(theme: dict, mapping: dict) -> dict:
+    """`mapping` for the status bar: every hue except red becomes the accent."""
+    hues = ("green", "yellow", "blue", "purple", "aqua", "orange")
+    return mapping | {GRUVBOX[key]: accent(theme["colours"]) for key in hues}
 
 
 def colour_map(theme: dict) -> dict:
@@ -334,6 +358,14 @@ def set_wallpaper(path: str) -> None:
         (CONFIG / "i3/wallpaper-state").write_text("off\n")
 
 
+def follow_live(scene: str) -> None:
+    """The design brings its own moving wallpaper, unless you switched them off."""
+    state = CONFIG / "i3/live-wallpaper"
+    if scene and not (state.is_file() and state.read_text().strip() == "off"):
+        state.write_text("auto\n")
+        (CONFIG / "i3/wallpaper-state").write_text("off\n")
+
+
 def apply(name: str) -> None:
     themes = all_themes()
     if name not in themes:
@@ -348,12 +380,14 @@ def apply(name: str) -> None:
         for file in FILES:
             source, target = BASE / file, CONFIG / file
             if source.is_file() and file not in skip:
-                text = recolour(source.read_text(), mapping)
+                colours = one_colour(theme, mapping) if file in BAR_FILES else mapping
+                text = recolour(source.read_text(), colours)
                 target.write_text(layout(file, text, theme))
         recolour_icons(mapping, theme["icons"])
         if "apps" not in skip:
-            appstyle.apply(theme, CONFIG)
+            appstyle.apply(theme, CONFIG, accent(theme["colours"]))
         set_wallpaper(theme["wallpaper"])
+        follow_live(theme["live"])
         CURRENT.write_text(name + "\n")
 
 

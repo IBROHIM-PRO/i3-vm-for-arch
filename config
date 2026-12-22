@@ -50,7 +50,8 @@ exec_always --no-startup-id sh -c 'pkill -x picom 2>/dev/null; exec picom --conf
 
 exec_always --no-startup-id ~/.config/i3/display_setup.sh
 exec_always --no-startup-id setxkbmap -layout us,ru,tj -option '' -option grp:alt_shift_toggle
-exec_always --no-startup-id sh -c 'pkill -x gxkb; sleep 0.5; exec gxkb'
+# The layout is shown (and switched by a click) in the bar; gxkb's coloured
+# flag in the tray would only repeat it.
 exec_always --no-startup-id ~/.config/i3/set_wallpaper.sh
 
 # ── Lid close handler (exec = only on login, not on reload) ──
@@ -121,10 +122,15 @@ bindsym $mod+Shift+d     exec --no-startup-id dmenu_run
 bindsym $mod+l           exec --no-startup-id ~/.config/i3/lock_with_layout.sh
 
 # ── Wallpaper controls ────────────────────────────────────────
-# The Tk pickers need the `tk` package; without it fall back to the Rofi versions.
-bindsym $mod+Shift+w     exec --no-startup-id sh -c 'python3 -c "import tkinter" 2>/dev/null && exec python3 ~/.config/i3/wallpaper-gui.py || exec ~/.config/i3/wallpaper-picker.sh'
+# Pictures and moving wallpapers, with filter buttons (dark, light, anime…).
+bindsym $mod+Shift+w     exec --no-startup-id ~/.config/i3/wallpaper-picker.py
 bindsym $mod+ctrl+Right  exec --no-startup-id ~/.config/i3/wallpaper-next.sh
 bindsym $mod+ctrl+Left   exec --no-startup-id ~/.config/i3/wallpaper-prev.sh
+
+# ── Moving wallpaper (live-wallpaper.py) ─────────────────────
+# Super+F5: choose a scene · Super+Shift+F5: on / off
+bindsym $mod+F5          exec --no-startup-id ~/.config/i3/live-wallpaper.py
+bindsym $mod+Shift+F5    exec --no-startup-id ~/.config/i3/live-wallpaper.py toggle
 
 # ── Translate in place (translate-shell) ─────────────────────
 # Super+Shift+t: translate the whole text field you are typing in, in place

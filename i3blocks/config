@@ -1,5 +1,6 @@
 # Gruvbox Dark status bar. i3bar renders these blocks on every active output.
-# Each block is a "pill": dark background with a coloured underline.
+# Each block is a "pill": dark background with a coloured underline. theme.py
+# paints all of them in the one main colour of the design; red means a warning.
 separator=false
 separator_block_width=6
 markup=pango
@@ -94,7 +95,7 @@ command=$HOME/.config/i3/power-timer.sh status
 interval=1
 signal=12
 color=#ebdbb2
-border=#fb4934
+border=#8ec07c
 
 [tail]
 full_text=

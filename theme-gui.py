@@ -7,9 +7,13 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
+import importlib  # noqa: E402
+
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 import theme as engine  # noqa: E402
+
+live = importlib.import_module("live-wallpaper")
 
 TITLE = "Танзимоти дизайн"          # matched by the floating rule in the i3 config
 COLOURS = {
@@ -103,6 +107,11 @@ class Settings(Gtk.Window):
         chooser.pack_start(self.wall_button, True, True, 0)
         chooser.pack_start(keep, False, False, 0)
         rows.append(("Расми замина (wallpaper)", chooser))
+        self.live = Gtk.ComboBoxText()
+        self.live.append("none", "Нест")
+        for scene in live.scenes():
+            self.live.append(scene, live.TITLES.get(scene, scene))
+        rows.append(("Заминаи ҳаракаткунанда", self.live))
         tabs.append_page(grid_with(rows), Gtk.Label(label="Намуд"))
 
         name_row = Gtk.Box(spacing=10)
@@ -157,6 +166,8 @@ class Settings(Gtk.Window):
         self.set_wall(theme["wallpaper"])
         self.icons.set_active_id(theme["icons"])
         self.style.set_active_id(theme["style"])
+        if not self.live.set_active_id(theme["live"] or "none"):
+            self.live.set_active_id("none")
         own = name not in engine.THEMES
         self.name.set_text(theme["title"] if own else "")
         self.name.set_placeholder_text("" if own else "Дизайни ман")
@@ -174,6 +185,7 @@ class Settings(Gtk.Window):
         theme.update(bar=self.bar.get_active_id(), wallpaper=self.wallpaper,
                      icons=self.icons.get_active_id(),
                      style=self.style.get_active_id(),
+                     live=self.live.get_active_id().replace("none", ""),
                      opacity=round(self.opacity.get_value(), 2))
         return theme
 

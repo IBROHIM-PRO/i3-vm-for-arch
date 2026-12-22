@@ -41,6 +41,7 @@ done
 set_wallpaper() {
     feh --bg-scale --no-fehbg "$1"
     echo "$1" > "$CURRENT_FILE"
+    "$HOME/.config/i3/live-wallpaper.py" static
 }
 
 while true; do

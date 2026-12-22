@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Print the active XKB group for i3blocks on every output."""
+"""Print the active XKB group for i3blocks on every output; a click switches it."""
 import ctypes as c
+import os
 
 LABELS = ("US", "RU", "TJ")
 
@@ -23,6 +24,10 @@ display = lib.XOpenDisplay(None)
 
 if display:
     state = XkbStateRec()
+    if os.environ.get("BLOCK_BUTTON") == "1" and \
+            lib.XkbGetState(c.c_void_p(display), 0x0100, c.byref(state)) == 0:
+        lib.XkbLockGroup(c.c_void_p(display), 0x0100, (state.group + 1) % len(LABELS))
+        lib.XSync(c.c_void_p(display), 0)
     # XkbUseCoreKbd = 0x0100
     if lib.XkbGetState(c.c_void_p(display), 0x0100, c.byref(state)) == 0:
         label = LABELS[state.group] if state.group < len(LABELS) else f"G{state.group + 1}"

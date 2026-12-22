@@ -36,6 +36,7 @@ set_wallpaper() {
     local img="$1"
     feh --bg-scale --no-fehbg "$img"
     echo "$img" > "$CURRENT_FILE"
+    "$HOME/.config/i3/live-wallpaper.py" static
 }
 
 # ── Check daemon status ────────────────────────────────────────

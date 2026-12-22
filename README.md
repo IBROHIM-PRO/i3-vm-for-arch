@@ -91,8 +91,37 @@ Put images (png/jpg/webp) anywhere under `~/Wallpaper-Bank/wallpapers` or
 
 | Key | Action |
 | --- | --- |
-| `Super+Shift+w` | Wallpaper picker (Enter applies; toggle auto-rotate) |
+| `Super+Shift+w` | Wallpaper picker: pictures and moving wallpapers (Enter applies; toggle auto-rotate) |
 | `Super+Ctrl+→` / `Super+Ctrl+←` | Next / previous wallpaper |
+
+The buttons at the top of the picker filter by group: moving, dark, light,
+anime, nature, city, space and tech (rooms, computers) (click, or `Ctrl+→` / `Ctrl+←`).
+Dark and light are measured; the other groups are listed in
+`wallpapers/categories.tsv`, and pictures of your own are grouped by words in
+their file or folder name (`anime`, `forest`, `city`…).
+
+The picker and the moving wallpaper menu speak Tajik, Russian or English,
+whichever the system language (`LANG`) is; English for any other.
+
+### Moving wallpaper
+
+| Key | Action |
+| --- | --- |
+| `Super+F5` | Choose a scene, the design's own one, or none |
+| `Super+Shift+F5` | On / off |
+
+Every design has a scene, painted in its colours: `matrix` (hacker), `city`
+(pixel, tokyonight), `synthwave` (dracula), `aurora` (catppuccin), `snow`
+(nord), `stars` (sharp), `fireflies` (everforest) and `waves` (gruvbox). Your
+own designs choose one in the settings window (`Super+Ctrl+F3`). Choosing a
+picture stops the scene until the next design switch.
+
+`live/i3-live.c` draws them with OpenGL at 12–24 frames per second, on every
+monitor and below all windows. It pauses on a monitor that is covered by
+windows and while the screen is off, and runs slower on battery. It is compiled
+on first use (`gcc`). Add your own scene as `~/.config/i3/live-scenes/NAME.glsl`;
+the files in `live/scenes` are examples (`scene(p)` returns the colour of pixel
+`p`, `R` is the size, `T` the time, and `BG0`, `GREEN`… the design's colours).
 
 ## Translate
 
