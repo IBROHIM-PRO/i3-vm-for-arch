@@ -23,6 +23,7 @@ from i3theme import ICON_DIR, PALETTE  # noqa: E402
 
 STYLE = "4-Duotone"
 SOURCE_COLOUR = "#353566"
+STYLES = ("1-Light", "2-Regular", "3-Filled", "4-Duotone", "5-Duotone Line")
 SIZES = (16, 20, 24, 32, 48, 64, 96, 128)
 
 
@@ -34,9 +35,9 @@ def manifest():
             yield key, source, PALETTE[colour]
 
 
-def index_sources(root: Path):
+def index_sources(root: Path, style: str = STYLE):
     found = {}
-    for svg in root.rglob(f"{STYLE}/*.svg"):
+    for svg in root.rglob(f"{style}/*.svg"):
         found.setdefault(svg.stem, svg)
     return found
 
@@ -66,6 +67,15 @@ def build(root: Path, dest: Path):
                             "-o", str(dest / str(size) / f"{key}.png"),
                             str(out_svg)], check=True)
         built += 1
+    # Every style, in Gruvbox: theme.py takes the one a design asks for.
+    for style in STYLES:
+        styled = index_sources(root, style)
+        out = dest / "styles" / style
+        for key, source, colour in manifest():
+            if source in styled:
+                out.mkdir(parents=True, exist_ok=True)
+                (out / f"{key}.svg").write_text(
+                    styled[source].read_text().replace(SOURCE_COLOUR, colour))
     print(f"Built {built} icons in {dest}")
     if missing:
         print("Not found in the pack:", ", ".join(missing), file=sys.stderr)
@@ -80,7 +90,7 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             with zipfile.ZipFile(src) as archive:
                 members = [m for m in archive.namelist()
-                           if f"/{STYLE}/" in m and m.endswith(".svg")]
+                           if m.endswith(".svg") and any(f"/{s}/" in m for s in STYLES)]
                 archive.extractall(tmp, members)
             build(Path(tmp), dest)
     elif src.is_dir():

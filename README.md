@@ -12,16 +12,12 @@ cd i3-vm-for-arch
 ./install.sh --deps
 ```
 
-The installer first asks for its language: Тоҷикӣ, Русский or English
-(`--lang tj|ru|en` skips the question). `--deps` installs the Arch Linux dependencies (including `tk`, needed by the
-notification panel and the wallpaper picker; without it `Super+n` and
-`Super+Shift+w` fall back to Rofi versions). The installer then asks whether to download
-[Wallpaper-Bank](https://github.com/JaKooLit/Wallpaper-Bank) (~1.1 GB) into
-`~/Wallpaper-Bank`. Answer `n` to use only the three wallpapers bundled in
-`wallpapers/` (original artwork made by `wallpapers/generate.py`); they are
-always installed to `~/.local/share/i3-wallpapers`. Use `--wallpapers` or
-`--no-wallpapers` to skip the question. It also asks whether to install
-Neovim as an IDE (see below); `--nvim` / `--no-nvim` skip that question.
+In a terminal the installer is menu driven (arrow keys, `Space`, `Enter`): pick
+the language, tick the parts you want (packages, bar, menus, notifications,
+terminal, designs, app theming, `dev`, translator, touchpad, Neovim,
+Wallpaper-Bank, login screen) and choose a design. Only ticked parts are
+installed; the i3 config itself is always installed. `--yes` skips the menus
+and `--theme hacker` chooses a design from the command line.
 
 Reload i3 with `Super+Shift+c`. Press `Super+h` for the complete interactive
 shortcut guide.
@@ -50,6 +46,27 @@ a lock screen that shows the blurred current wallpaper with a lock card.
 System apps are dark too: `theme/apply-dark-theme.sh` (run by `install.sh`)
 selects dark Adwaita for GTK 3/4, `prefer-dark` for libadwaita, Chrome and
 Electron, and `QT_QPA_PLATFORMTHEME=gtk3` for Qt apps (from the next login).
+
+## Designs
+
+| Key | Action |
+| --- | --- |
+| `Super+F3` | Pick a design |
+| `Super+Shift+F3` / `Super+Alt+F3` | Next / previous design |
+| `Super+Ctrl+F3` | Settings window: edit and create your own designs |
+
+Eight designs are built in: `gruvbox` (default), `catppuccin`, `nord`,
+`tokyonight`, `dracula`, `everforest`, `sharp` and `hacker` (with its
+own wallpaper, which switches auto-rotation off). A design sets the colours,
+fonts and font sizes, gaps, borders, corner radius, transparency, bar position
+icon style and optionally the wallpaper. GTK apps (Thunar,
+dialogs) and folder icons follow the design; open programs do so when reopened. Built-in ones are never overwritten: changing one
+saves a copy under your own name in `~/.config/i3/themes/*.json`. The login
+screen and Neovim are not changed.
+
+Designs are generated from the files `install.sh` copies, so make your own
+config edits in the repository and run it again; edits made directly in
+`~/.config` are lost on the next switch.
 
 ## Login screen
 

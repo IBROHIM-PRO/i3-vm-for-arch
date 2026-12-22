@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Generate the three bundled Gruvbox wallpapers (original artwork, free to share).
+"""Generate the bundled wallpapers: three Gruvbox ones and the Hacker one (original artwork, free to share).
 
 Usage: wallpapers/generate.py [OUTPUT_DIR]   (default: this folder)
 """
 import math
 import random
+import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H = 2560, 1440
 
@@ -105,12 +106,36 @@ def aurora(out):
     img.save(out, quality=90)
 
 
+def matrix(out):
+    """"Digital rain" for the Hacker design: hex digits, dim in the middle."""
+    rng = random.Random(11)
+    path = subprocess.run(["fc-match", "-f", "%{file}", "JetBrainsMono Nerd Font"],
+                          capture_output=True, text=True, check=True).stdout
+    font = ImageFont.truetype(path, 22)
+    img = Image.new("RGB", (W, H), rgb("#050805"))
+    d = ImageDraw.Draw(img)
+    for x in range(8, W, 26):
+        # quieter behind the windows, brighter towards the sides
+        strength = 0.25 + 0.75 * abs(x - W / 2) / (W / 2)
+        for _ in range(rng.choice((1, 2, 2, 3))):
+            head, length = rng.randrange(-200, H + 300), rng.randrange(8, 30)
+            for i in range(length):
+                y = head - i * 26
+                if -26 < y < H:
+                    colour = rgb("#c8ffd4") if i == 0 else rgb("#22d66b")
+                    fade = strength * (1 - i / length) * 0.8
+                    d.text((x, y), rng.choice("01234567 89ABCDEF<>/\\|=+*"), font=font,
+                           fill=lerp(rgb("#050805"), colour, fade))
+    img.save(out, quality=92)
+
+
 def main():
     dest = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
     dest.mkdir(parents=True, exist_ok=True)
     mountains(dest / "gruvbox-mountains.jpg")
     waves(dest / "gruvbox-waves.jpg")
     aurora(dest / "gruvbox-aurora.jpg")
+    matrix(dest / "hacker-matrix.jpg")
     print(f"Wallpapers written to {dest}")
 
 

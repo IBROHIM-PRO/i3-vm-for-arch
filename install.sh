@@ -9,27 +9,26 @@ INSTALL_WALLPAPERS=ask
 INSTALL_NVIM=ask
 UI_LANG=""   # tj | ru | en
 ICON_SOURCE=""
+THEME=""
+ASSUME_YES=false
 
 usage() {
     cat <<'EOF'
-Usage: ./install.sh [--lang tj|ru|en] [--deps] [--wallpapers | --no-wallpapers]
-                    [--nvim | --no-nvim] [--icons PATH]
+Usage: ./install.sh [options]
 
-  --lang LANG       Language of the installer: tj (Тоҷикӣ), ru (Русский),
-                    en (English). Without it the installer asks.
+Run it in a terminal without options to choose everything from menus
+(arrow keys, Space, Enter). Only what you tick is installed.
+
+  --yes             No menus: install the default parts.
+  --lang LANG       tj (Тоҷикӣ), ru (Русский), en (English).
+  --theme NAME      Design to apply (see theme.py list), e.g. hacker.
   --deps            Install required packages (Arch Linux only).
-  --wallpapers      Clone the Wallpaper-Bank (~1.1 GB) into ~/Wallpaper-Bank
-                    without asking.
-  --no-wallpapers   Do not clone it and do not ask; only the three bundled
-                    wallpapers are installed.
-  --nvim            Install Neovim as an IDE (LazyVim: C#, TypeScript, SQL)
-                    into ~/.config/nvim without asking.
-  --no-nvim         Do not install Neovim and do not ask.
+  --wallpapers      Clone the Wallpaper-Bank (~1.1 GB) into ~/Wallpaper-Bank.
+  --no-wallpapers   Do not clone it.
+  --nvim            Neovim as an IDE (LazyVim: C#, TypeScript, SQL).
+  --no-nvim         Do not install Neovim.
   --icons PATH      Build the UI icons from your copy of the Zappicon pack
                     (its SVG folder or SVG.zip) into ~/.local/share/i3-icons.
-
-Without the wallpaper or nvim options the installer asks about each one.
-The three wallpapers in wallpapers/ are always installed.
 EOF
 }
 
@@ -40,6 +39,10 @@ while [ $# -gt 0 ]; do
             case "$2" in tj|ru|en) UI_LANG=$2 ;; *) echo "--lang: tj, ru or en" >&2; exit 2 ;; esac
             shift ;;
         --deps) INSTALL_DEPS=true ;;
+        -y|--yes) ASSUME_YES=true ;;
+        --theme)
+            [ $# -ge 2 ] || { echo "--theme needs a name" >&2; exit 2; }
+            THEME=$2; shift ;;
         --wallpapers) INSTALL_WALLPAPERS=true ;;
         --no-wallpapers) INSTALL_WALLPAPERS=false ;;
         --nvim) INSTALL_NVIM=true ;;
@@ -87,20 +90,81 @@ ask_language() {
     esac
 }
 
-# Yes in any of the three languages: y/yes, ҳа/бале, д/да.
-is_yes() {
-    case "$1" in
-        [yY]|[yY][eE][sS]|[ҳҲ]|[ҳҲ][аА]|[бБ]але|[дД]|[дД][аА]) return 0 ;;
-        *) return 1 ;;
-    esac
+interactive() { [ "$ASSUME_YES" = false ] && [ -t 0 ] && [ -t 1 ]; }
+
+ask_language() {
+    [ -n "$UI_LANG" ] && return 0
+    case "${LANG:-}" in tg*) UI_LANG=tj ;; ru*) UI_LANG=ru ;; *) UI_LANG=en ;; esac
+    interactive || return 0
+    local codes=(tj ru en) start=0
+    case "$UI_LANG" in ru) start=1 ;; en) start=2 ;; esac
+    ui_banner
+    ui_select "Забон / Язык / Language" "$start" "Тоҷикӣ" "Русский" "English"
+    UI_LANG=${codes[UI_INDEX]}
 }
 
-# ask_yes_no "<question in the chosen language>": default No; no terminal = No.
-ask_yes_no() {
-    local answer=""
-    [ -t 0 ] || return 1
-    read -r -p "$1 $(tr3 "[ҳа/НЕ]" "[да/НЕТ]" "[y/N]") " answer || answer=""
-    is_yes "$answer"
+# The parts chosen in the menu; everything except the extras by default.
+PARTS="bar rofi dunst picom alacritty touchegg designs apps dev translate touchpad"
+want() { [[ " $PARTS " == *" $1 "* ]]; }
+
+# Menus: what to install, then which design.
+choose() {
+    local keys=() i
+    UI_LABELS=() UI_ON=()
+    item() { keys+=("$1"); UI_ON+=("$2"); UI_LABELS+=("$3"); }
+    flag() { if [ "$1" = true ]; then echo 1; else echo 0; fi; }
+    item deps "$(flag "$INSTALL_DEPS")" "$(tr3 "Бастаҳои лозимӣ (pacman, sudo)" "Нужные пакеты (pacman, sudo)" "Required packages (pacman, sudo)")"
+    item bar 1 "$(tr3 "Панели i3blocks" "Панель i3blocks" "i3blocks status bar")"
+    item rofi 1 "$(tr3 "Менюҳои Rofi" "Меню Rofi" "Rofi menus")"
+    item dunst 1 "$(tr3 "Огоҳиномаҳо (dunst)" "Уведомления (dunst)" "Notifications (dunst)")"
+    item picom 1 "$(tr3 "Шаффофӣ ва соя (picom)" "Прозрачность и тени (picom)" "Transparency and shadows (picom)")"
+    item alacritty 1 "$(tr3 "Терминали Alacritty" "Терминал Alacritty" "Alacritty terminal")"
+    item designs 1 "$(tr3 "Дизайнҳо ва танзимоти онҳо (Super+F3)" "Дизайны и их настройки (Super+F3)" "Designs and their settings (Super+F3)")"
+    item apps 1 "$(tr3 "Барномаҳо ва папкаҳо бо ранги дизайн" "Программы и папки в цветах дизайна" "Apps and folders follow the design")"
+    item dev 1 "$(tr3 "Фармони dev барои лоиҳаҳо" "Команда dev для проектов" "The dev command for projects")"
+    item translate 1 "$(tr3 "Тарҷума (Super+Shift+t)" "Перевод (Super+Shift+t)" "Translator (Super+Shift+t)")"
+    item touchpad 1 "$(tr3 "Ишораҳои touchpad (ноутбук)" "Жесты тачпада (ноутбук)" "Touchpad gestures (laptop)")"
+    item touchegg 1 "$(tr3 "Танзимоти touchegg" "Настройки touchegg" "touchegg settings")"
+    item nvim "$(flag "$INSTALL_NVIM")" "Neovim IDE (~1 GB)"
+    item wallpapers "$(flag "$INSTALL_WALLPAPERS")" "$(tr3 "Расмҳои иловагӣ: Wallpaper-Bank (~1.1 GB)" "Доп. обои: Wallpaper-Bank (~1.1 ГБ)" "Extra wallpapers: Wallpaper-Bank (~1.1 GB)")"
+    item login 0 "$(tr3 "Экрани login (sudo)" "Экран входа (sudo)" "Login screen (sudo)")"
+
+    ui_banner
+    ui_checklist "$(tr3 "Чиро насб кунам? (танзимоти i3 ҳамеша насб мешавад)" "Что установить? (настройки i3 ставятся всегда)" "What to install? (the i3 config is always installed)")"
+    PARTS=""
+    for i in "${!keys[@]}"; do [ "${UI_ON[i]}" = 1 ] && PARTS+=" ${keys[i]}"; done
+    INSTALL_DEPS=false INSTALL_NVIM=false INSTALL_WALLPAPERS=false
+    if want deps; then INSTALL_DEPS=true; fi
+    if want nvim; then INSTALL_NVIM=true; fi
+    if want wallpapers; then INSTALL_WALLPAPERS=true; fi
+
+    if want designs && [ -z "$THEME" ]; then
+        local names=() titles=() line name start=0 current
+        current=$(cat "$CONFIG_DIR/i3/theme" 2>/dev/null || echo gruvbox)
+        # "theme.py list" prints: <mark> <name padded> <title>
+        while IFS= read -r line; do
+            read -r name line <<<"${line:2}"
+            [ "$name" = "$current" ] && start=${#names[@]}
+            names+=("$name"); titles+=("$line")
+        done < <(PYTHONDONTWRITEBYTECODE=1 python3 "$REPO_DIR/theme.py" list 2>/dev/null)
+        if [ ${#names[@]} -gt 0 ]; then
+            echo
+            ui_select "$(tr3 "Кадом дизайн?" "Какой дизайн?" "Which design?")" "$start" "${titles[@]}"
+            THEME=${names[UI_INDEX]}
+        fi
+    fi
+
+    if [ -z "$ICON_SOURCE" ]; then
+        echo
+        printf '%s?%s %s\n' "$C_C" "$C_0" "$(tr3 "Роҳ ба SVG.zip-и Zappicon (холӣ = бе он)" "Путь к SVG.zip из Zappicon (пусто = без него)" "Path to the Zappicon SVG.zip (empty = skip)")"
+        read -r -e -p "  ❯ " ICON_SOURCE || ICON_SOURCE=""
+        ICON_SOURCE=${ICON_SOURCE/#\~/$HOME}
+    fi
+
+    echo
+    ui_select "$(tr3 "Насбро сар кунам?" "Начать установку?" "Start the installation?")" 0 \
+        "$(tr3 "Ҳа, насб кун" "Да, установить" "Yes, install")" "$(tr3 "Не, баромадан" "Нет, выйти" "No, quit")"
+    [ "$UI_INDEX" = 0 ] || ui_abort
 }
 
 # ---- Packages -------------------------------------------------------------
@@ -116,7 +180,7 @@ install_dependencies() {
     sudo pacman -S --needed \
         git i3-wm i3lock i3blocks rofi dmenu alacritty feh flameshot \
         xorg-xrandr xorg-xdpyinfo xorg-xsetroot xss-lock picom dunst \
-        network-manager-applet blueman brightnessctl \
+        network-manager-applet blueman brightnessctl gtk3 python-gobject \
         pipewire wireplumber libpulse python python-pillow tk \
         xdotool xorg-xprop ffmpeg gxkb dex polkit-gnome libnotify librsvg \
         bluez-utils wireless_tools thunar pavucontrol translate-shell xclip xorg-xinput touchegg \
@@ -236,12 +300,26 @@ install_icons() {
 }
 
 install_optional_configs() {
-    [ -f "$REPO_DIR/i3blocks/config" ] && copy_data_file "$REPO_DIR/i3blocks/config" "$CONFIG_DIR/i3blocks/config"
-    [ -f "$REPO_DIR/picom/picom.conf" ] && copy_data_file "$REPO_DIR/picom/picom.conf" "$CONFIG_DIR/picom/picom.conf"
-    [ -f "$REPO_DIR/rofi/config.rasi" ] && copy_data_file "$REPO_DIR/rofi/config.rasi" "$CONFIG_DIR/rofi/config.rasi"
-    [ -f "$REPO_DIR/dunst/dunstrc" ] && copy_data_file "$REPO_DIR/dunst/dunstrc" "$CONFIG_DIR/dunst/dunstrc"
-    [ -f "$REPO_DIR/touchegg/touchegg.conf" ] && copy_data_file "$REPO_DIR/touchegg/touchegg.conf" "$CONFIG_DIR/touchegg/touchegg.conf"
-    [ -f "$REPO_DIR/alacritty/alacritty.toml" ] && copy_data_file "$REPO_DIR/alacritty/alacritty.toml" "$CONFIG_DIR/alacritty/alacritty.toml"
+    local part source target
+    for part in bar:i3blocks/config picom:picom/picom.conf rofi:rofi/config.rasi \
+                dunst:dunst/dunstrc touchegg:touchegg/touchegg.conf alacritty:alacritty/alacritty.toml; do
+        source="$REPO_DIR/${part#*:}" target="$CONFIG_DIR/${part#*:}"
+        if want "${part%%:*}" && [ -f "$source" ]; then copy_data_file "$source" "$target"; fi
+    done
+}
+
+install_designs() {
+    local skip=() part
+    copy_file "$REPO_DIR/theme.py" "$CONFIG_DIR/i3/theme.py"
+    copy_file "$REPO_DIR/theme-gui.py" "$CONFIG_DIR/i3/theme-gui.py"
+    copy_data_file "$REPO_DIR/appstyle.py" "$CONFIG_DIR/i3/appstyle.py"
+    # Designs must not repaint the configs you chose to keep.
+    for part in bar:i3blocks/config picom:picom/picom.conf rofi:rofi/config.rasi \
+                dunst:dunst/dunstrc alacritty:alacritty/alacritty.toml; do
+        want "${part%%:*}" || skip+=("${part#*:}")
+    done
+    want apps || skip+=(apps)
+    python3 "$CONFIG_DIR/i3/theme.py" snapshot --skip "${skip[@]}"
 }
 
 # ---- dev: short commands for projects ----------------------------------------
@@ -265,17 +343,6 @@ install_dev() {
 }
 
 # ---- Neovim (LazyVim IDE) -------------------------------------------------
-
-ask_nvim() {
-    echo
-    say "Neovim + LazyVim: IDE-и сабук дар терминал ба ҷои Rider, WebStorm ва DataGrip" \
-        "Neovim + LazyVim: лёгкая IDE в терминале вместо Rider, WebStorm и DataGrip" \
-        "Neovim + LazyVim: a light terminal IDE in place of Rider, WebStorm and DataGrip"
-    say "(C#/.NET, JavaScript/TypeScript/React, SQL/PostgreSQL, debugger, тестҳо). ~1 GB зеркашӣ." \
-        "(C#/.NET, JavaScript/TypeScript/React, SQL/PostgreSQL, отладчик, тесты). ~1 ГБ загрузки." \
-        "(C#/.NET, JavaScript/TypeScript/React, SQL/PostgreSQL, debugger, tests). ~1 GB download."
-    ask_yes_no "$(tr3 "Neovim-ро ҳозир насб кунам?" "Установить Neovim сейчас?" "Install Neovim now?")"
-}
 
 install_nvim() {
     local dest="$CONFIG_DIR/nvim" backup pkgs=() missing=() pkg
@@ -358,20 +425,6 @@ install_bundled_wallpapers() {
     done
 }
 
-ask_wallpaper_bank() {
-    [ -d "$HOME/Wallpaper-Bank/.git" ] && return 1   # already installed
-    echo
-    say "Wallpaper-Bank: ~190 wallpaper-и иловагӣ, тақрибан 1.1 GB зеркашӣ." \
-        "Wallpaper-Bank: ~190 дополнительных обоев, около 1.1 ГБ загрузки." \
-        "Wallpaper-Bank: ~190 extra wallpapers, about 1.1 GB to download."
-    say "Бе он 3 wallpaper-и ҳамин репо истифода мешаванд." \
-        "Без него используются 3 картинки из этого репозитория." \
-        "Without it, the 3 wallpapers bundled with this repo are used."
-    ask_yes_no "$(tr3 "Wallpaper-Bank-ро ҳозир зеркашӣ ва насб кунам?" \
-                      "Скачать и установить Wallpaper-Bank сейчас?" \
-                      "Download and install Wallpaper-Bank now?")"
-}
-
 install_wallpapers() {
     local destination="$HOME/Wallpaper-Bank"
     if [ -d "$destination/.git" ]; then
@@ -391,23 +444,29 @@ install_wallpapers() {
 
 # ---- Run ------------------------------------------------------------------
 
+# shellcheck source=installer-ui.sh
+. "$REPO_DIR/installer-ui.sh"
+trap ui_restore EXIT
+trap ui_abort INT
+
 ask_language
 # Ask everything first, so the rest of the install runs without stopping.
-if [ "$INSTALL_WALLPAPERS" = ask ]; then
-    if ask_wallpaper_bank; then INSTALL_WALLPAPERS=true; else INSTALL_WALLPAPERS=false; fi
+if interactive; then
+    choose
+else
+    if [ "$INSTALL_WALLPAPERS" = ask ]; then INSTALL_WALLPAPERS=false; fi
+    if [ "$INSTALL_NVIM" = ask ]; then INSTALL_NVIM=false; fi
 fi
-if [ "$INSTALL_NVIM" = ask ]; then
-    if ask_nvim; then INSTALL_NVIM=true; else INSTALL_NVIM=false; fi
-fi
+trap - INT
 echo
 
-$INSTALL_DEPS && install_dependencies
-install_translate_tools
-install_touchpad_tools
+if [ "$INSTALL_DEPS" = true ]; then install_dependencies; fi
+if want translate; then install_translate_tools; fi
+if want touchpad; then install_touchpad_tools; fi
 install_i3
 install_optional_configs
-install_dev
-"$REPO_DIR/theme/apply-dark-theme.sh"
+if want dev; then install_dev; fi
+if want apps; then "$REPO_DIR/theme/apply-dark-theme.sh"; fi
 install_bundled_wallpapers
 if [ "$INSTALL_WALLPAPERS" = true ]; then
     install_wallpapers
@@ -416,8 +475,16 @@ else
         "Используются обои из репозитория: ~/.local/share/i3-wallpapers" \
         "Using the bundled wallpapers in ~/.local/share/i3-wallpapers"
 fi
-[ -n "$ICON_SOURCE" ] && install_icons
-[ "$INSTALL_NVIM" = true ] && install_nvim
+if want designs; then install_designs; fi
+if [ -n "$ICON_SOURCE" ]; then
+    install_icons
+    if want designs; then python3 "$CONFIG_DIR/i3/theme.py" snapshot --icons; fi
+fi
+if want designs; then
+    python3 "$CONFIG_DIR/i3/theme.py" apply "${THEME:-$(cat "$CONFIG_DIR/i3/theme" 2>/dev/null || echo gruvbox)}"
+fi
+if [ "$INSTALL_NVIM" = true ]; then install_nvim; fi
+if want login; then sudo "$REPO_DIR/login/install-login.sh"; fi
 
 echo
 say "Танзимоти i3 насб шуд: $CONFIG_DIR/i3" \
