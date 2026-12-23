@@ -47,7 +47,7 @@ HELP_ITEMS = [
 
     ("bell", None, "Панелҳо ва система"),
     ("battery-good", "Super+F2", "Омори батарея"),
-    ("power", "Super+F4", "Таймери хомӯш / reboot / хоб (90 · 1h30 · 23:30)"),
+    ("power", "Super+F4", "Таймери хомӯш / reboot / хоб / танҳо экран"),
     ("bell", "Super+n", "Панели огоҳиҳо"),
     ("chat", "Super+Shift+n", "Таърихи огоҳиҳо (Rofi)"),
     ("lock", "Super+l", "Қуфли экран"),

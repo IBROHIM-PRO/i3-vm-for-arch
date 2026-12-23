@@ -4,6 +4,9 @@
 #   power-timer.sh pick          Menu: choose when (15 min … 3 h, or type
 #                                "90", "1h30", "23:30") and what to do.
 #   power-timer.sh set MODE WHEN MODE = poweroff | reboot | suspend.
+#   power-timer.sh screen [WHEN] Screen off now, everything keeps running
+#                                (downloads, a closed lid too); with WHEN the
+#                                laptop then powers off at that time.
 #   power-timer.sh add SECONDS   Move the running timer (negative = sooner).
 #   power-timer.sh cancel        Cancel it (also a `shutdown +N` from a terminal).
 #   power-timer.sh settings      Settings menu (kept in power-timer.conf).
@@ -13,6 +16,7 @@
 #                                scroll: ±5 min.
 #   power-timer.sh warn END      Run by systemd before the time (internal).
 #   power-timer.sh fire END      Run by systemd at the time (internal).
+#   power-timer.sh dark          Holds the screen off (internal, see screen_off).
 #
 # The timers are systemd --user units, so they keep running while the screen
 # is locked and across an i3 restart. At the time, before powering off or
@@ -26,6 +30,7 @@ SELF=$(readlink -f "$0")
 STATE="${XDG_RUNTIME_DIR:-/tmp}/power-timer-$(id -u)"   # "END MODE"; gone at logout
 LOGIND_FILE=/run/systemd/shutdown/scheduled
 UNIT_PREFIX=i3-power-
+SCREEN_UNIT=i3-screen-off   # not UNIT_PREFIX: changing the timer must not end it
 NOTIFY_ID=73519            # one notification bubble, replaced on every change
 SIGNAL=12                  # i3blocks signal of the pill
 MISSED_AFTER=300           # older than this (asleep at the time): skip it
@@ -39,6 +44,7 @@ ACTION=poweroff            # first in the "what to do" menu
 WARN_MIN=1                 # notice with cancel / +10 min this long before; 0 = none
 CLOSE_APPS=yes             # close every window before a poweroff / reboot
 CLOSE_WAIT=20              # seconds windows get to close before the shutdown
+SCREEN_MIN=60              # screen off: power off this many minutes later; 0 = never
 load_settings() {  # only known keys and values: the file is never sourced
     local key value
     [ -f "$CONF" ] || return 0
@@ -48,13 +54,14 @@ load_settings() {  # only known keys and values: the file is never sourced
             WARN_MIN=0|WARN_MIN=1|WARN_MIN=2|WARN_MIN=5|WARN_MIN=10) WARN_MIN=$value ;;
             CLOSE_APPS=yes|CLOSE_APPS=no) CLOSE_APPS=$value ;;
             CLOSE_WAIT=10|CLOSE_WAIT=20|CLOSE_WAIT=30|CLOSE_WAIT=60) CLOSE_WAIT=$value ;;
+            SCREEN_MIN=0|SCREEN_MIN=30|SCREEN_MIN=60|SCREEN_MIN=120|SCREEN_MIN=180) SCREEN_MIN=$value ;;
         esac
     done < "$CONF"
 }
 save_settings() {
     mkdir -p "$(dirname "$CONF")"
-    printf 'ACTION=%s\nWARN_MIN=%s\nCLOSE_APPS=%s\nCLOSE_WAIT=%s\n' \
-        "$ACTION" "$WARN_MIN" "$CLOSE_APPS" "$CLOSE_WAIT" > "$CONF"
+    printf 'ACTION=%s\nWARN_MIN=%s\nCLOSE_APPS=%s\nCLOSE_WAIT=%s\nSCREEN_MIN=%s\n' \
+        "$ACTION" "$WARN_MIN" "$CLOSE_APPS" "$CLOSE_WAIT" "$SCREEN_MIN" > "$CONF"
 }
 next_of() {  # next_of CURRENT VALUE... → the value after CURRENT (wraps)
     local current=$1 first=$2 found=""
@@ -228,7 +235,7 @@ rofi_menu() {  # rofi_menu PROMPT MESSAGE [rofi options...] < rows
     shift 2
     rofi -dmenu -i -normal-window -p "$prompt" -mesg "$mesg" "$@" \
         -kb-cancel "Escape,Super+F4" \
-        -theme-str 'window { width: 460px; border-color: #8ec07c; } listview { lines: 9; }' \
+        -theme-str 'window { width: 460px; border-color: #8ec07c; } listview { lines: 10; }' \
         -theme-str 'prompt { text-color: #8ec07c; }'
 }
 
@@ -245,7 +252,8 @@ pick() {
         rows+="󰜺  Бекор кардан"$'\n'
         mesg="Ҳозира: $(mode_name "$LOGIND_MODE") соати $(clock "$LOGIND_END") (аз терминал)"
     fi
-    rows+="󰔛  15 дақиқа
+    rows+="󰶐  Экранро хомӯш, кор давом кунад
+󰔛  15 дақиқа
 󰔛  30 дақиқа
 󰔛  45 дақиқа
 󰔛  1 соат
@@ -260,6 +268,7 @@ pick() {
         *"Бекор кардан") cancel; exit 0 ;;
         *"+15 дақиқа") add 900; exit 0 ;;
         *"Танзимот") exec "$SELF" settings ;;
+        *"Экранро хомӯш"*) screen_menu; exit ;;
     esac
     if ! end=$(parse_when "$choice"); then
         notify "Вақт фаҳмо нест" "Масалан: 90 (дақиқа), 1h30, 2 соат ё 23:30 — аз 1 дақиқа то 7 рӯз." normal 8000
@@ -292,6 +301,107 @@ action_row() {
     esac
 }
 
+# ---- Screen off, laptop on ------------------------------------------------------
+
+screen_row() {  # screen_row MINUTES
+    if [ "$1" -eq 0 ]; then echo "󰶐  Танҳо экран, пурра хомӯш нашавад"
+    else echo "󰔛  $(in_words $(($1 * 60)))"; fi
+}
+
+screen_menu() {
+    local choice end minutes
+    # A timer that is already set stays as it is.
+    if read_state || read_logind; then screen_off; return; fi
+    choice=$({ screen_row "$SCREEN_MIN"
+               for minutes in 0 30 60 120 180; do
+                   [ "$minutes" = "$SCREEN_MIN" ] || screen_row "$minutes"
+               done; } |
+             rofi_menu "󰶐  Экран" "Экран ҳозир хомӯш мешавад, скачат давом мекунад. Компютер баъд аз чанд вақт пурра хомӯш шавад?" \
+                 -theme-str 'entry { placeholder: "90 · 1h30 · 23:30"; }') || return 0
+    case "$choice" in
+        "") return 0 ;;
+        *"Танҳо экран"*) ;;
+        *)  if ! end=$(parse_when "$choice"); then
+                notify "Вақт фаҳмо нест" "Масалан: 90 (дақиқа), 1h30, 2 соат ё 23:30 — аз 1 дақиқа то 7 рӯз." normal 8000
+                return 1
+            fi
+            schedule poweroff "$end" || return 1 ;;
+    esac
+    screen_off
+}
+
+# Only the screen goes dark. While it is, closing the lid does not suspend the
+# laptop (inhibitor lock), so downloads go on; a key, the mouse or opening the
+# lid brings the screen back and releases the lock.
+screen_off() {
+    systemctl --user stop "$SCREEN_UNIT.service" 2>/dev/null
+    systemd-run --user --quiet --collect --unit="$SCREEN_UNIT" \
+        --setenv=DISPLAY="${DISPLAY:-:0}" \
+        ${XAUTHORITY:+--setenv=XAUTHORITY="$XAUTHORITY"} \
+        systemd-inhibit --what=handle-lid-switch --mode=block --who="Power timer" \
+        --why="Screen off, work goes on" "$SELF" dark && return 0
+    notify "Экран хомӯш нашуд" "systemd --user кор намекунад." critical
+    return 1
+}
+
+dark() {
+    # libXext directly: `xset` is not always installed.
+    python3 - <<'PY' || { notify "Экран хомӯш нашуд" "DPMS дастрас нест." critical; exit 1; }
+import ctypes as c, glob, sys, time
+
+x11, ext = c.CDLL("libX11.so.6"), c.CDLL("libXext.so.6")
+x11.XOpenDisplay.restype = c.c_void_p
+x11.XSync.argtypes = [c.c_void_p, c.c_int]
+display = c.c_void_p(x11.XOpenDisplay(None))
+a, b = c.c_int(), c.c_int()
+if not display or not ext.DPMSQueryExtension(display, c.byref(a), c.byref(b)) \
+        or not ext.DPMSCapable(display):
+    sys.exit(1)
+ON, OFF = 0, 3
+
+
+def info():
+    level, enabled = c.c_ushort(), c.c_ubyte()
+    ext.DPMSInfo(display, c.byref(level), c.byref(enabled))
+    return level.value, enabled.value
+
+
+def force(level):
+    ext.DPMSForceLevel(display, c.c_ushort(level))
+    x11.XSync(display, 0)
+
+
+def lid_closed():
+    for path in glob.glob("/proc/acpi/button/lid/*/state"):
+        with open(path) as state:
+            return "closed" in state.read()
+    return False
+
+
+time.sleep(1.5)  # releasing Enter from the menu would wake the screen again
+was_enabled = info()[1]
+ext.DPMSEnable(display)
+force(OFF)
+closed = lid_closed()
+while True:
+    time.sleep(1)
+    before, closed = closed, lid_closed()
+    if closed and not before:
+        time.sleep(4)  # lid_handler.sh may rearrange the monitors: dark again
+        force(OFF)
+    elif before and not closed:
+        force(ON)
+    if not closed and info()[0] == ON:
+        break
+if not was_enabled:
+    ext.DPMSDisable(display)
+    x11.XSync(display, 0)
+PY
+    read_state && notify "$(mode_icon "$MODE")  $(mode_name "$MODE") соати $(clock "$END")" \
+        "Экран фаъол шуд, таймер давом дорад. Бекор: клики рост дар панел." normal 10000
+    return 0
+}
+
 settings() {
     local row=0 choice
     pgrep -u "$USER" -x rofi >/dev/null && exit 0
@@ -299,8 +409,9 @@ settings() {
         choice=$(printf '%s\n' \
             "󰐥  Амали пешфарз: $(mode_name "$ACTION")" \
             "󰂚  Огоҳӣ пеш аз вақт: $([ "$WARN_MIN" -gt 0 ] && echo "$WARN_MIN дақиқа" || echo "нест")" \
-            "󰖭  Пеш аз хомӯш барномаҳоро пӯшидан: $([ "$CLOSE_APPS" = yes ] && echo "ҳа" || echo "не")" \
-            "󰔛  Интизорӣ барои пӯшидан: $CLOSE_WAIT сония" \
+            "󰖭  Барномаҳоро пӯшидан: $([ "$CLOSE_APPS" = yes ] && echo "ҳа" || echo "не")" \
+            "󰔛  Мӯҳлати пӯшидани онҳо: $CLOSE_WAIT сония" \
+            "󰶐  Баъди экран пурра хомӯш: $([ "$SCREEN_MIN" -gt 0 ] && in_words $((SCREEN_MIN * 60)) || echo "не")" \
             "󰁍  Бозгашт ба таймер" |
             rofi_menu "󰒓  Танзимот" "Enter қимматро иваз мекунад · Esc — баромад" \
                 -no-custom -format i -selected-row "$row") || exit 0
@@ -311,6 +422,7 @@ settings() {
             1) WARN_MIN=$(next_of "$WARN_MIN" 1 2 5 10 0) ;;
             2) CLOSE_APPS=$(next_of "$CLOSE_APPS" yes no) ;;
             3) CLOSE_WAIT=$(next_of "$CLOSE_WAIT" 10 20 30 60) ;;
+            4) SCREEN_MIN=$(next_of "$SCREEN_MIN" 0 30 60 120 180) ;;
             *) exec "$SELF" pick ;;
         esac
         save_settings
@@ -434,14 +546,22 @@ case "${1:-status}" in
     status) status ;;
     pick)   pick ;;
     set)
-        case "${2:-}" in poweroff|reboot|suspend) ;; *) sed -n '2,16p' "$0" >&2; exit 2 ;; esac
+        case "${2:-}" in poweroff|reboot|suspend) ;; *) sed -n '2,19p' "$0" >&2; exit 2 ;; esac
         end=$(parse_when "${3:-}") || { echo "Вақт фаҳмо нест: ${3:-}" >&2; exit 2; }
         schedule "$2" "$end"
         ;;
     add)    [[ "${2:-}" =~ ^-?[0-9]+$ ]] || exit 2; add "$2" ;;
+    screen)
+        if [ -n "${2:-}" ]; then
+            end=$(parse_when "$2") || { echo "Вақт фаҳмо нест: $2" >&2; exit 2; }
+            schedule poweroff "$end" || exit 1
+        fi
+        screen_off
+        ;;
+    dark)   dark ;;
     cancel) cancel ;;
     settings) settings ;;
     warn)   warn "${2:-}" ;;
     fire)   fire "${2:-}" ;;
-    *)      sed -n '2,16p' "$0" >&2; exit 2 ;;
+    *)      sed -n '2,19p' "$0" >&2; exit 2 ;;
 esac

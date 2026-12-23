@@ -192,11 +192,20 @@ down (orange in the last 10 minutes, red in the last one). Right click
 cancels, scrolling moves the time by ±5 minutes. A `shutdown +30` typed in a
 terminal is shown and cancelled the same way.
 
+**Screen off, laptop on** (`󰶐 Экранро хомӯш, кор давом кунад` in the menu, or
+`power-timer.sh screen [1h]`): the monitors go dark at once while downloads and
+everything else keep running, even with the lid closed. The menu asks when the
+laptop should then power off completely: after 1 hour by default, any other
+time, or never; a timer that is already running is kept. A key, the mouse or
+opening the lid brings the screen back; the poweroff timer stays until you
+cancel it.
+
 **Settings** (`󰒓 Танзимот` at the bottom of the menu, a middle click on the
 pill, or a right click while no timer is set): the default action (first in
 the list, so Enter picks it), the notice before the time (1, 2, 5, 10 minutes
-or none), whether windows are closed before a poweroff / reboot, and how long
-they get to close (10–60 s). They are kept in `~/.config/i3/power-timer.conf`.
+or none), whether windows are closed before a poweroff / reboot, how long
+they get to close (10–60 s), and how long after "screen off" the laptop powers
+off (30 min … 3 h, or never). They are kept in `~/.config/i3/power-timer.conf`.
 
 The timers are systemd `--user` units, so they run while the screen is locked.
 A minute before (see settings), a notification offers *cancel* or *+10 min*.
@@ -205,8 +214,8 @@ pressing ×), so browsers, editors and Telegram save and quit; whatever is
 still open after 20 seconds (a "save changes?" dialog) is ended by the
 shutdown. If the laptop
 was asleep at that time, the timer is dropped instead of turning it off right
-after it wakes up. Close the lid only with an external monitor attached:
-otherwise the laptop sleeps and the timer waits for it.
+after it wakes up. Close the lid only with an external monitor attached or
+after "screen off": otherwise the laptop sleeps and the timer waits for it.
 
 ## Touchpad
 
