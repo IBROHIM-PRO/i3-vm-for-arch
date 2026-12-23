@@ -10,6 +10,12 @@ CURRENT_FILE="$HOME/.config/i3/current-wallpaper"
 LIVE="$HOME/.config/i3/live-wallpaper.py"   # заминаи ҳаракаткунанда, болои расм
 FEHBG_FILE="$HOME/.fehbg"
 
+# Ивази худкор, агар фаъол буда бошад, баъд аз хомӯшу равшан идома меёбад.
+resume_rotation() {
+    [ "$(cat "$HOME/.config/i3/wallpaper-state" 2>/dev/null)" = on ] || return 0
+    setsid "$HOME/.config/i3/wallpaper-daemon.sh" >/dev/null 2>&1 &
+}
+
 # 1. Санҷиши мавҷудияти папкаи обоиҳо
 if [ ${#WALLPAPER_DIRS[@]} -eq 0 ]; then
     echo "Хато: папкаи wallpaper ёфт нашуд."
@@ -23,6 +29,7 @@ if [ -f "$CURRENT_FILE" ]; then
         # Set wallpaper and create .fehbg file
         feh --bg-scale "$WP"
         [ -x "$LIVE" ] && "$LIVE" restore
+        resume_rotation
         exit 0
     fi
 fi

@@ -16,7 +16,8 @@ INTERVAL=60  # seconds between wallpaper changes
 # Run only one rotation daemon at a time.
 if [ -f "$DAEMON_PID_FILE" ]; then
     OLD_PID=$(cat "$DAEMON_PID_FILE" 2>/dev/null)
-    if [ -n "$OLD_PID" ] && [ "$OLD_PID" != "$$" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+    if [ -n "$OLD_PID" ] && [ "$OLD_PID" != "$$" ] &&
+        grep -qa wallpaper-daemon "/proc/$OLD_PID/cmdline" 2>/dev/null; then   # not a reused PID
         exit 0
     fi
 fi

@@ -65,7 +65,7 @@ fonts and font sizes, gaps, borders, corner radius, transparency, bar position
 icon style and optionally the wallpaper. GTK apps (Thunar,
 dialogs) and folder icons follow the design; open programs do so when reopened. Built-in ones are never overwritten: changing one
 saves a copy under your own name in `~/.config/i3/themes/*.json`. The login
-screen is not changed.
+screen follows the design as well, once it is installed (see below).
 
 These programs follow the design too, when they are installed (`apptheme.py`):
 
@@ -86,15 +86,19 @@ config edits in the repository and run it again; edits made directly in
 
 ## Login screen
 
-`login/` styles the LightDM GTK greeter like the GNOME/GDM login: dark
-background with the Arch Linux logo, clock in the middle of the top bar, round
-avatar, and a password field with a blue focus ring. It changes files under
-`/etc` and `/usr/share`, so it is installed separately:
+The LightDM GTK greeter looks like the current design: a still of its moving
+wallpaper (code rain for `hacker`, the pixel city for `pixel`…), one small card
+with your name and the password, the clock on top, and the design's colours,
+font, corners and borders. Your own designs get one too. Install it once, after
+`./install.sh`:
 
 ```bash
 sudo ./login/install-login.sh
 ```
 
+From then on every design switch repaints it without a password
+(`loginstyle.py`): the stylesheet and two pictures are in `/var/lib/i3-login`,
+which belongs to you; the greeter's configuration stays root's.
 The original `/etc/lightdm/lightdm-gtk-greeter.conf` is kept as `.orig`.
 
 ## Wallpapers
@@ -127,7 +131,12 @@ Every design has a scene, painted in its colours: `matrix` (hacker), `city`
 (pixel, tokyonight), `synthwave` (dracula), `aurora` (catppuccin), `snow`
 (nord), `stars` (sharp), `fireflies` (everforest) and `waves` (gruvbox). Your
 own designs choose one in the settings window (`Super+Ctrl+F3`). Choosing a
-picture stops the scene until the next design switch.
+picture stops the scene.
+
+What you choose stays: after a reboot, after `install.sh` and after applying the
+same design again. Each design remembers its own background, so switching away
+and back brings yours back (`~/.config/i3/wallpaper-memory.json`). A running
+slideshow continues after a reboot.
 
 `live/i3-live.c` draws them with OpenGL at 12–24 frames per second, on every
 monitor and below all windows. It pauses on a monitor that is covered by
@@ -135,6 +144,33 @@ windows and while the screen is off, and runs slower on battery. It is compiled
 on first use (`gcc`). Add your own scene as `~/.config/i3/live-scenes/NAME.glsl`;
 the files in `live/scenes` are examples (`scene(p)` returns the colour of pixel
 `p`, `R` is the size, `T` the time, and `BG0`, `GREEN`… the design's colours).
+
+## Games
+
+`game-mode.sh` gives a game the whole laptop: it stops picom and the moving
+wallpaper, turns on [GameMode](https://github.com/FeralInteractive/gamemode)
+when it is installed, and puts everything back when the game closes. In Steam:
+the game → Properties → Launch options:
+
+```
+~/.config/i3/game-mode.sh %command%
+```
+
+`game-mode.sh --laptop 1280x800 %command%` plays on the laptop's own screen,
+switched to that size, even with a monitor connected; the screens and
+workspaces come back afterwards.
+
+On a laptop with Intel graphics, `install.sh` also installs GameMode and sets up
+CS2 (*Games* in the menu): 1280x800 on the laptop's screen, the lowest quality,
+a steady 70 FPS and the launch options above. CS2 has to be installed and
+started once, and Steam closed; otherwise do that and then run
+
+```bash
+~/.config/i3/games/cs2-light.py
+```
+
+Your own launch options, `autoexec.cfg` and `~/.config/gamemode.ini` are kept;
+the first originals are in `~/.local/share/cs2-backup`.
 
 ## Translate
 

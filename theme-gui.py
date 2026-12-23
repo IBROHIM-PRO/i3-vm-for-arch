@@ -204,6 +204,7 @@ class Settings(Gtk.Window):
             dialog.set_filename(self.wallpaper)
         if dialog.run() == Gtk.ResponseType.OK:
             self.set_wall(dialog.get_filename())
+            self.live.set_active_id("none")     # a moving one would cover the picture
         dialog.destroy()
 
     # -- actions ------------------------------------------------------------

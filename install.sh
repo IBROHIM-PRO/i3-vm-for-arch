@@ -105,6 +105,9 @@ ask_language() {
 
 # The parts chosen in the menu; everything except the extras by default.
 PARTS="bar rofi dunst picom alacritty touchegg designs apps dev translate touchpad pixelfont"
+# Games: only for a laptop with Intel graphics, whose settings these are.
+light_games() { python3 "$REPO_DIR/games/cs2-light.py" --check 2>/dev/null; }
+if light_games; then PARTS+=" games"; fi
 want() { [[ " $PARTS " == *" $1 "* ]]; }
 
 # Menus: what to install, then which design.
@@ -126,9 +129,10 @@ choose() {
     item translate 1 "$(tr3 "Тарҷума (Super+Shift+t)" "Перевод (Super+Shift+t)" "Translator (Super+Shift+t)")"
     item touchpad 1 "$(tr3 "Ишораҳои touchpad (ноутбук)" "Жесты тачпада (ноутбук)" "Touchpad gestures (laptop)")"
     item touchegg 1 "$(tr3 "Танзимоти touchegg" "Настройки touchegg" "touchegg settings")"
+    item games "$(if light_games; then echo 1; else echo 0; fi)" "$(tr3 "Бозиҳо: GameMode ва CS2-и сабук (ноутбуки Intel)" "Игры: GameMode и лёгкий CS2 (ноутбук Intel)" "Games: GameMode and a light CS2 (Intel laptop)")"
     item nvim "$(flag "$INSTALL_NVIM")" "Neovim IDE (~1 GB)"
     item wallpapers "$(flag "$INSTALL_WALLPAPERS")" "$(tr3 "Расмҳои иловагӣ: Wallpaper-Bank (~1.1 GB)" "Доп. обои: Wallpaper-Bank (~1.1 ГБ)" "Extra wallpapers: Wallpaper-Bank (~1.1 GB)")"
-    item login 0 "$(tr3 "Экрани login (sudo)" "Экран входа (sudo)" "Login screen (sudo)")"
+    item login "$(if command -v lightdm-gtk-greeter >/dev/null; then echo 1; else echo 0; fi)" "$(tr3 "Экрани login (sudo)" "Экран входа (sudo)" "Login screen (sudo)")"
 
     ui_banner
     ui_checklist "$(tr3 "Чиро насб кунам? (танзимоти i3 ҳамеша насб мешавад)" "Что установить? (настройки i3 ставятся всегда)" "What to install? (the i3 config is always installed)")"
@@ -277,7 +281,7 @@ install_i3() {
     local file
     for file in \
         battery-block.sh battery-block.py bluetooth-block.sh display_setup.sh fix_wallpaper.sh volume-block.sh translate.sh translate-readline.bash touchpad.sh gestures.py power-timer.sh \
-        flameshot-wrapper.sh keyboard-layout-block.py lid_handler.sh \
+        flameshot-wrapper.sh game-mode.sh keyboard-layout-block.py lid_handler.sh \
         lock_with_layout.sh notif-hook.sh set_wallpaper.sh start-battery-tracker.sh \
         wallpaper-daemon.sh wallpaper-next.sh wallpaper-picker.sh wallpaper-prev.sh \
         wallpaper-gui.py wallpaper-picker.py live-wallpaper.py help_rofi.py help_overlay.py battery-rofi.py \
@@ -299,6 +303,7 @@ install_i3() {
     copy_data_file "$REPO_DIR/theme.py" "$CONFIG_DIR/i3/theme.py"
     copy_data_file "$REPO_DIR/appstyle.py" "$CONFIG_DIR/i3/appstyle.py"
     copy_data_file "$REPO_DIR/apptheme.py" "$CONFIG_DIR/i3/apptheme.py"
+    copy_data_file "$REPO_DIR/loginstyle.py" "$CONFIG_DIR/i3/loginstyle.py"
     copy_data_file "$REPO_DIR/pixelart.py" "$CONFIG_DIR/i3/pixelart.py"
     local live="$HOME/.local/share/i3-live"
     cmp -s "$REPO_DIR/live/i3-live.c" "$live/i3-live.c" ||
@@ -353,6 +358,7 @@ install_designs() {
     copy_data_file "$REPO_DIR/appstyle.py" "$CONFIG_DIR/i3/appstyle.py"
     # Telegram, JetBrains, Bruno, Neovim and btop (apptheme.py looks for these names).
     copy_data_file "$REPO_DIR/apptheme.py" "$CONFIG_DIR/i3/apptheme.py"
+    copy_data_file "$REPO_DIR/loginstyle.py" "$CONFIG_DIR/i3/loginstyle.py"
     copy_file "$REPO_DIR/bruno-design.py" "$CONFIG_DIR/i3/bruno-design.py"
     copy_data_file "$REPO_DIR/telegram/night.tdesktop-palette" "$CONFIG_DIR/i3/telegram-night.tdesktop-palette"
     copy_data_file "$REPO_DIR/nvim/lua/plugins/i3-design.lua" "$CONFIG_DIR/i3/nvim-design.lua"
@@ -383,6 +389,34 @@ install_dev() {
         *) grep -qF '.local/bin' "$HOME/.bashrc" ||
                printf '%s\n' 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc" ;;
     esac
+}
+
+# ---- Games ------------------------------------------------------------------
+
+# GameMode, its power settings and light CS2 settings; game-mode.sh itself is
+# always installed. What you have configured yourself is kept.
+install_games() {
+    local ini="$CONFIG_DIR/gamemode.ini"
+    say "Насби танзимоти бозиҳо..." "Установка настроек для игр..." "Installing the game settings..."
+    if ! command -v gamemoderun >/dev/null; then
+        if ! command -v pacman >/dev/null || ! sudo pacman -S --needed --noconfirm gamemode; then
+            warn "gamemode насб нашуд; бозиҳо бе он ҳам кор мекунанд." \
+                 "Не удалось установить gamemode; игры работают и без него." \
+                 "Could not install gamemode; games work without it too."
+        fi
+    fi
+    # The group lets GameMode change the governor without a password.
+    if getent group gamemode >/dev/null && ! id -nG "$USER" | grep -qw gamemode; then
+        sudo usermod -aG gamemode "$USER" &&
+            say "Шумо ба гурӯҳи gamemode илова шудед; баъд аз login-и нав кор мекунад." \
+                "Вы добавлены в группу gamemode; заработает после повторного входа." \
+                "You were added to the gamemode group; it counts after logging in again."
+    fi
+    [ -e "$ini" ] || copy_data_file "$REPO_DIR/games/gamemode.ini" "$ini"
+    copy_file "$REPO_DIR/games/cs2-light.py" "$CONFIG_DIR/i3/games/cs2-light.py"
+    copy_data_file "$REPO_DIR/games/cs2-autoexec.cfg" "$CONFIG_DIR/i3/games/cs2-autoexec.cfg"
+    python3 "$CONFIG_DIR/i3/games/cs2-light.py" ||
+        warn "Танзимоти CS2 иваз нашуд." "Настройки CS2 не изменены." "The CS2 settings were not changed."
 }
 
 # ---- Neovim (LazyVim IDE) -------------------------------------------------
@@ -528,6 +562,7 @@ fi
 if want designs; then
     python3 "$CONFIG_DIR/i3/theme.py" apply "${THEME:-$(cat "$CONFIG_DIR/i3/theme" 2>/dev/null || echo gruvbox)}"
 fi
+if want games; then install_games; fi
 if [ "$INSTALL_NVIM" = true ]; then install_nvim; fi
 if want login; then sudo "$REPO_DIR/login/install-login.sh"; fi
 

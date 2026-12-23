@@ -6,6 +6,7 @@
     theme.py settings        edit and create designs    (Super+Ctrl+F3)
     theme.py list            show the designs
     theme.py apply NAME      apply one
+    theme.py login           paint the login screen again (login/install-login.sh)
     theme.py snapshot        (install.sh) remember the freshly installed files
 
 The files in the repository are written in Gruvbox and JetBrainsMono.
@@ -28,6 +29,7 @@ from pathlib import Path
 
 import appstyle
 import apptheme
+import loginstyle
 import pixelart
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -36,6 +38,10 @@ BASE = SHARE / "base"
 ICONS = Path.home() / ".local/share/i3-icons"
 CURRENT = CONFIG / "i3/theme"
 USER_DIR = CONFIG / "i3/themes"
+PICTURE = CONFIG / "i3/current-wallpaper"
+LIVE = CONFIG / "i3/live-wallpaper"         # auto | off | static | scene name
+ROTATION = CONFIG / "i3/wallpaper-state"    # on | off
+MEMORY = CONFIG / "i3/wallpaper-memory.json"
 BASE_FONT = "JetBrainsMono Nerd Font"
 SKIP = SHARE / "skip.json"      # parts install.sh was told not to touch
 ICON_STYLES = ("1-Light", "2-Regular", "3-Filled", "4-Duotone", "5-Duotone Line", "Pixel")
@@ -352,19 +358,62 @@ def recolour_icons(mapping: dict, style: str) -> None:
     state.write_text(wanted)
 
 
+def read(path: Path) -> str:
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return ""
+
+
 def set_wallpaper(path: str) -> None:
     """set_wallpaper.sh shows it on the i3 restart; rotation must not replace it."""
     if path and Path(path).is_file():
-        (CONFIG / "i3/current-wallpaper").write_text(path + "\n")
-        (CONFIG / "i3/wallpaper-state").write_text("off\n")
+        PICTURE.write_text(path + "\n")
+        ROTATION.write_text("off\n")
 
 
-def follow_live(scene: str) -> None:
-    """The design brings its own moving wallpaper, unless you switched them off."""
-    state = CONFIG / "i3/live-wallpaper"
-    if scene and not (state.is_file() and state.read_text().strip() == "off"):
-        state.write_text("auto\n")
-        (CONFIG / "i3/wallpaper-state").write_text("off\n")
+def follow_live(theme: dict) -> None:
+    """The design brings its own moving wallpaper, unless you switched them off.
+    One with only a picture stops the scene that was running."""
+    if (theme["live"] or theme["wallpaper"]) and read(LIVE) != "off":
+        LIVE.write_text("auto\n")
+        ROTATION.write_text("off\n")
+
+
+def restore_background(old: str, name: str, theme: dict) -> None:
+    """Keep the background you chose; each design remembers its own.
+
+    A design brings its picture and scene only the first time, or after they
+    were changed in its settings. Applying it again leaves your choice alone.
+    """
+    try:
+        memory = json.loads(MEMORY.read_text())
+    except (OSError, ValueError):
+        memory = {}
+    if not isinstance(memory, dict):
+        memory = {}
+    own = [theme["wallpaper"], theme["live"]]
+    if PICTURE.is_file():               # what is on the screen belongs to `old`
+        previous = memory.get(old) or {"own": own if old == name else None}
+        memory[old] = previous | {"picture": read(PICTURE), "live": read(LIVE) or "auto"}
+    chosen = memory.get(name) or {}
+    if chosen.get("own") != own or not Path(chosen.get("picture", "")).is_file():
+        set_wallpaper(theme["wallpaper"])
+        follow_live(theme)
+        memory[name] = {"own": own, "picture": read(PICTURE), "live": read(LIVE) or "auto"}
+    elif old != name:
+        set_wallpaper(chosen["picture"])
+        if read(LIVE) != "off":         # off is off in every design
+            LIVE.write_text(chosen.get("live", "auto").replace("off", "auto") + "\n")
+    MEMORY.write_text(json.dumps(memory, ensure_ascii=False, indent=1) + "\n")
+
+
+def paint_login(theme: dict) -> None:
+    """A problem with the login picture must not stop the design switch."""
+    try:
+        loginstyle.apply(theme, accent(theme["colours"]))
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        print(f"Login screen not changed: {error}", file=sys.stderr)
 
 
 def apply(name: str) -> None:
@@ -388,9 +437,9 @@ def apply(name: str) -> None:
         if "apps" not in skip:
             appstyle.apply(theme, CONFIG, accent(theme["colours"]))
             apptheme.apply(theme)
-        set_wallpaper(theme["wallpaper"])
-        follow_live(theme["live"])
+        restore_background(current(), name, theme)
         CURRENT.write_text(name + "\n")
+        paint_login(theme)
 
 
 def reload_desktop() -> None:
@@ -481,6 +530,8 @@ def main() -> None:
         active = current()
         for name, theme in all_themes().items():
             print(f"{'*' if name == active else ' '} {name:12} {theme['title']}")
+    elif args == ["login"]:
+        paint_login(all_themes()[current()])
     elif args and args[0] == "snapshot":
         # snapshot [--icons] [--skip FILE|apps ...]
         rest = args[1:]

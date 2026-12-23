@@ -141,8 +141,9 @@ def live_icon() -> str:
 
 def rotating() -> bool:
     try:
-        os.kill(int(DAEMON_PID.read_text()), 0)
-        return True
+        # After a reboot the number may belong to another program.
+        return b"wallpaper-daemon" in Path(
+            f"/proc/{int(DAEMON_PID.read_text())}/cmdline").read_bytes()
     except (OSError, ValueError):
         return False
 
